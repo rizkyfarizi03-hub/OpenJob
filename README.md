@@ -112,4 +112,3 @@ npm run test:vercel   # mode Vercel dengan PostgreSQL dan SMTP tiruan
 - [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md): deploy demo publik ke Vercel.
 - [docs/WEBSITE.md](docs/WEBSITE.md): panduan website, fitur, kontrak API, dan pengujian.
 - [docs/RIWAYAT-PERUBAHAN.md](docs/RIWAYAT-PERUBAHAN.md): catatan perbaikan dan fitur per tanggal.
-- [AGENTS.md](AGENTS.md): aturan untuk asisten AI yang mengerjakan project ini.
