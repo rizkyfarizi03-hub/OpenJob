@@ -1,0 +1,40 @@
+name: Pengujian
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            openjob_api/package-lock.json
+            openjob_consumer/package-lock.json
+      - name: Pasang dependency
+        run: |
+          npm ci
+          npm ci --prefix openjob_api
+          npm ci --prefix openjob_consumer
+      - name: Format dan lint
+        run: |
+          npm run format:check
+          npm run lint
+      - name: Tes API
+        run: npm test --prefix openjob_api
+      - name: Tes consumer
+        run: npm test --prefix openjob_consumer
+      - name: Tes tampilan
+        run: npm run test:ui
+      - name: Tes mode Vercel
+        run: npm run test:vercel
