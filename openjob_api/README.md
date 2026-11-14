@@ -30,6 +30,6 @@ Consumer menjalankan proses tersendiri dari `../openjob_consumer`. **Tidak ada i
 
 ## Penting saat menguji
 
-- Enam endpoint memakai cache Redis dengan header `X-Data-Source` (lihat bagian cache di `../docs/WEBSITE.md`); tanpa Redis, API tetap berjalan dari PostgreSQL. Untuk email gunakan `openjob_consumer`, RabbitMQ, serta SMTP seperti Mailpit.
+- Enam endpoint memakai cache Redis dengan header `X-Data-Source` (lihat bagian cache di `../docs/RIWAYAT-PERUBAHAN.md`); tanpa Redis, API tetap berjalan dari PostgreSQL. Untuk email gunakan `openjob_consumer`, RabbitMQ, serta SMTP seperti Mailpit.
 - Tidak menyertakan `.env` sungguhan, file CV, atau `node_modules`.
 - Baca `../docs/MENJALANKAN-OPENJOB.md` untuk panduan Docker dan konfigurasi kedua project.

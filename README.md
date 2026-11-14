@@ -37,6 +37,9 @@ Browser ──► openjob_api (Express) ──► PostgreSQL
 | `openjob_api` | REST API, publisher RabbitMQ, dan penyaji frontend |
 | `openjob_consumer` | Worker terpisah yang mengirim email dari antrean |
 | `openjob_web` | Frontend HTML, CSS, dan JavaScript tanpa proses build |
+| `api/index.js` | Pintu masuk Vercel: API dan pengirim email dalam satu fungsi |
+| `infra/` | Konfigurasi Docker (`infra/docker`) dan skrip build Vercel (`infra/vercel`) |
+| `docs/` | Panduan menjalankan, deploy, pengujian, dan backup |
 
 API dan consumer adalah dua aplikasi Node.js independen. Keduanya tidak saling mengimpor kode dan hanya berbagi database serta broker.
 
@@ -84,7 +87,7 @@ cd ../openjob_consumer
 npm test        # 12 tes consumer
 ```
 
-Kedua perintah berjalan tanpa layanan eksternal. Pengujian terhadap PostgreSQL, RabbitMQ, dan Mailpit sungguhan dijelaskan di [docs/WEBSITE.md](docs/WEBSITE.md).
+Kedua perintah berjalan tanpa layanan eksternal. Pengujian terhadap PostgreSQL, RabbitMQ, dan Mailpit sungguhan dijelaskan di [docs/PENGUJIAN-POSTGRES.md](docs/PENGUJIAN-POSTGRES.md).
 
 Format, lint, dan uji alur frontend dijalankan dari folder utama:
 
@@ -107,5 +110,8 @@ npm run test:vercel   # mode Vercel dengan PostgreSQL dan SMTP tiruan
 
 - [docs/MENJALANKAN-OPENJOB.md](docs/MENJALANKAN-OPENJOB.md): konfigurasi dan cara menjalankan tiap mode.
 - [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md): deploy demo publik ke Vercel.
-- [docs/WEBSITE.md](docs/WEBSITE.md): catatan pengembangan website, kontrak API, dan hasil pengujian.
+- [docs/WEBSITE.md](docs/WEBSITE.md): panduan website, fitur, kontrak API, dan pengujian.
+- [docs/RIWAYAT-PERUBAHAN.md](docs/RIWAYAT-PERUBAHAN.md): catatan perbaikan dan fitur per tanggal.
+- [docs/PENGUJIAN-POSTGRES.md](docs/PENGUJIAN-POSTGRES.md): pengujian dengan PostgreSQL Docker.
+- [AGENTS.md](AGENTS.md): aturan untuk asisten AI yang mengerjakan project ini.
 - [docs/BACKUP-PEMULIHAN.md](docs/BACKUP-PEMULIHAN.md): backup dan uji pemulihan lingkungan QA.
