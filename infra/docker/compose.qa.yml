@@ -5,7 +5,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     env_file:
-      - ./openjob_api/.qa-postgres/docker.env
+      - ../../openjob_api/.qa-postgres/docker.env
     environment:
       POSTGRES_USER: openjob_qa
       POSTGRES_DB: postgres

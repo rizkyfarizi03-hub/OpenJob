@@ -9,7 +9,7 @@ const { promisify } = require("node:util");
 const execFile = promisify(require("node:child_process").execFile);
 const { randomBytes } = require("node:crypto");
 const { SMTPServer } = require("smtp-server");
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(__dirname, "../..");
 const apiRequire = require("node:module").createRequire(
   path.join(root, "openjob_api/package.json"),
 );
@@ -78,17 +78,20 @@ const ok = (m) => console.log("ok", ++n, m);
   };
   // Build: migrations and demo data, twice to prove it is repeatable.
   for (let i = 0; i < 2; i++) {
-    const build = await run(["vercel/build.cjs"], env);
+    const build = await run(["infra/vercel/build.cjs"], env);
     assert.equal(build.status, 0, build.stderr);
     if (i === 0) assert.match(build.stdout, /Data contoh dibuat/);
     else assert.doesNotMatch(build.stdout, /Data contoh dibuat/);
   }
   // Vercel menolak folder keluaran kosong.
   assert.deepEqual(
-    require("node:fs").readdirSync(path.join(root, "vercel/public")),
+    require("node:fs").readdirSync(path.join(root, "infra/vercel/public")),
     ["robots.txt"],
   );
-  const noDb = await run(["vercel/build.cjs"], { ...env, DATABASE_URL: "" });
+  const noDb = await run(["infra/vercel/build.cjs"], {
+    ...env,
+    DATABASE_URL: "",
+  });
   assert.notEqual(noDb.status, 0);
   assert.match(noDb.stderr, /DATABASE_URL belum diatur/);
   ok("build runs migrations, seeds once, fails clearly without DATABASE_URL");

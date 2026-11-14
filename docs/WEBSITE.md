@@ -49,7 +49,7 @@ Gunakan database pengembangan yang sesuai dan backup data sebelum menerapkan mig
 
 ```powershell
 # Folder utama: jalankan RabbitMQ, Redis, dan Mailpit sesuai README awal
-docker compose -f compose.dev.yml up -d
+docker compose -f infra/docker/compose.dev.yml up -d
 
 # Terminal API; PostgreSQL harus sudah tersedia sesuai .env
 cd openjob_api
@@ -270,7 +270,7 @@ Diagnosis dilakukan pada server nyata yang sedang melayani 3100: GET /api/applic
 
 ### Mencoba email reset pada demo lokal
 
-1. Pastikan Docker RabbitMQ/Mailpit tersedia sesuai compose.dev.yml. Mode demo email hanya perlu SMTP Mailpit pada 1025 dan inbox 8025; pengiriman reset demo tidak memakai antrean aplikasi asli.
+1. Pastikan Docker RabbitMQ/Mailpit tersedia sesuai infra/docker/compose.dev.yml. Mode demo email hanya perlu SMTP Mailpit pada 1025 dan inbox 8025; pengiriman reset demo tidak memakai antrean aplikasi asli.
 2. Hentikan demo lama di terminal dengan Ctrl+C. Jalankan Buka-Demo-Email.cmd dari folder utama, atau npm run demo:mail dari openjob_api. Jangan menjalankan dua demo pada port 3100 sekaligus.
 3. Buka http://127.0.0.1:3100/#/login → Lupa password? → isi pelamar@example.com atau perekrut@example.com.
 4. Buka http://127.0.0.1:8025, pilih email reset paling baru, lalu ikuti tautannya. Setelah password diganti, masuk dengan password baru.
@@ -305,9 +305,9 @@ npm run test:postgres
 npm run test:postgres:mail
 ```
 
-Perintah pertama membuat layanan dari `compose.qa.yml`, menunggu sehat, lalu menjalankan migrasi hanya pada database QA dengan penanda kepemilikan yang cocok. Password QA dibuat acak sekali dan disimpan di `.qa-postgres/docker.env` yang diabaikan Git; jangan membagikan atau menghapus file ini selama volume QA masih dipakai. Konfigurasi QA tidak mengambil kredensial PostgreSQL dari `.env` asli.
+Perintah pertama membuat layanan dari `infra/docker/compose.qa.yml`, menunggu sehat, lalu menjalankan migrasi hanya pada database QA dengan penanda kepemilikan yang cocok. Password QA dibuat acak sekali dan disimpan di `.qa-postgres/docker.env` yang diabaikan Git; jangan membagikan atau menghapus file ini selama volume QA masih dipakai. Konfigurasi QA tidak mengambil kredensial PostgreSQL dari `.env` asli.
 
-Setiap pengujian mendapat schema `qa_...` baru. Data contoh dipertahankan di volume Docker, file CV di `openjob_api/qa-postgres-files` yang juga diabaikan Git. Pengujian berulang menambah schema/file; belum ada pembersihan otomatis. Jangan memakai `docker compose down -v` jika ingin mempertahankan data QA. Untuk menghentikan layanan tanpa menghapus data, dari folder utama jalankan `docker compose -p openjob-qa -f compose.qa.yml stop`; menjalankan `qa:postgres:up` kembali memakai volume yang sama.
+Setiap pengujian mendapat schema `qa_...` baru. Data contoh dipertahankan di volume Docker, file CV di `openjob_api/qa-postgres-files` yang juga diabaikan Git. Pengujian berulang menambah schema/file; belum ada pembersihan otomatis. Jangan memakai `docker compose down -v` jika ingin mempertahankan data QA. Untuk menghentikan layanan tanpa menghapus data, dari folder utama jalankan `docker compose -p openjob-qa -f infra/docker/compose.qa.yml stop`; menjalankan `qa:postgres:up` kembali memakai volume yang sama.
 
 Hasil: 22 tes integrasi lulus pada PostgreSQL, mencakup akun, profil, CV, lowongan, lamaran, hak akses, reset password, verifikasi email, dan notifikasi. Uji gabungan PostgreSQL/RabbitMQ/Mailpit PASS dengan empat email buatan; antrean khusus pengujian dibersihkan. Cache pada suite ini tetap diganti cache memori; hasil ini belum membuktikan integrasi Redis atau kesiapan produksi.
 
@@ -317,7 +317,7 @@ Uji persistensi mencatat sidik seluruh baris akun/perusahaan/lowongan/dokumen/la
 # Dari openjob_api
 node dev/postgresPersistence.cjs --record
 # Dari folder utama
-docker compose -p openjob-qa -f compose.qa.yml restart postgres-qa
+docker compose -p openjob-qa -f infra/docker/compose.qa.yml restart postgres-qa
 # Kembali ke openjob_api setelah PostgreSQL siap
 node dev/postgresPersistence.cjs --check
 ```
@@ -326,7 +326,7 @@ node dev/postgresPersistence.cjs --check
 
 Jalankan `Buka-Pengujian-Postgres.cmd` dari folder utama, atau `npm run qa:web` dari `openjob_api`. Buka `http://127.0.0.1:3101`. Port 3100 tetap merupakan demo sementara; port 5433 adalah database, bukan alamat website.
 
-Prasyarat: dependency API dan consumer terpasang; Docker PostgreSQL QA, RabbitMQ, Redis, dan Mailpit menyala. Untuk PostgreSQL gunakan `npm run qa:postgres:up`. Layanan lainnya memakai `compose.dev.yml`. Jika 3101 sudah dipakai, launcher berhenti dengan error dan tidak berpindah port otomatis.
+Prasyarat: dependency API dan consumer terpasang; Docker PostgreSQL QA, RabbitMQ, Redis, dan Mailpit menyala. Untuk PostgreSQL gunakan `npm run qa:postgres:up`. Layanan lainnya memakai `infra/docker/compose.dev.yml`. Jika 3101 sudah dipakai, launcher berhenti dengan error dan tidak berpindah port otomatis.
 
 Launcher menghubungkan API, publisher, consumer, Redis, dan Mailpit lokal. Database memakai schema tetap `web_qa` pada `openjob_qa_20261031`, dengan penanda kepemilikan yang diperiksa sebelum migrasi. Antrean memakai awalan `openjob.qa.web_qa.`; cache Redis memakai `openjob:qa:web_qa:v1:`. Pengaturan `.env` asli tidak dimuat oleh launcher ini. Semua layanan tetap lokal dan email hanya masuk Mailpit pada `http://127.0.0.1:8025`.
 

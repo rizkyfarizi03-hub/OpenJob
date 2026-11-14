@@ -10,7 +10,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "test:ui": "node openjob_web/tests/ui.test.cjs",
-    "test:vercel": "node vercel/vercel.test.cjs"
+    "test:vercel": "node infra/vercel/vercel.test.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite-socket": "^0.2.19",

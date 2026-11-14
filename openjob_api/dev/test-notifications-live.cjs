@@ -52,7 +52,7 @@ async function waitFor(check, label) {
       "UPDATE users SET email=$1 WHERE id='demo-employer'",
       ["recruiter-" + emailTag + "@example.com"],
     );
-    // Credential matches compose.dev.yml's local development service only.
+    // Credential matches infra/docker/compose.dev.yml's local development service only.
     connection = await amqp.connect(
       "amqp://openjob:openjob_local_2026@127.0.0.1:5672",
       { timeout: 5000 },

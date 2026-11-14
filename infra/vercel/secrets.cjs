@@ -1,5 +1,5 @@
 // Membuat tiga secret acak untuk diisi ke Environment Variables di Vercel.
-// Jalankan sekali: node vercel/secrets.cjs
+// Jalankan sekali: node infra/vercel/secrets.cjs
 const { randomBytes } = require("crypto");
 for (const name of [
   "ACCESS_TOKEN_KEY",

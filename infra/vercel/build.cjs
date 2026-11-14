@@ -18,7 +18,7 @@ if (!process.env.DATABASE_URL) {
 }
 // Dependency diambil dari openjob_api, sama seperti saat aplikasi berjalan biasa.
 const apiRequire = require("module").createRequire(
-  path.resolve(__dirname, "../openjob_api/package.json"),
+  path.resolve(__dirname, "../../openjob_api/package.json"),
 );
 const { runner } = apiRequire("node-pg-migrate");
 const { Pool } = apiRequire("pg");
@@ -26,7 +26,7 @@ const { Pool } = apiRequire("pg");
 (async () => {
   await runner({
     databaseUrl: process.env.DATABASE_URL,
-    dir: path.resolve(__dirname, "../openjob_api/migrations"),
+    dir: path.resolve(__dirname, "../../openjob_api/migrations"),
     direction: "up",
     migrationsTable: "pgmigrations",
     log: (message) => console.log(message),
@@ -43,7 +43,7 @@ const { Pool } = apiRequire("pg");
     );
     const { rows } = await client.query("SELECT count(*)::int AS n FROM users");
     if (rows[0].n === 0) {
-      await require("../openjob_api/dev/demoSeed.cjs")(client);
+      await require("../../openjob_api/dev/demoSeed.cjs")(client);
       console.log("Data contoh dibuat.");
     }
     await client.query("COMMIT");

@@ -36,7 +36,7 @@ Di project Vercel buka tab **Storage → Create Database → Neon**, lalu hubung
 
 `vercel.json` menjalankan fungsi di region Singapore (`sin1`). Bila database Anda di region lain, ubah `regions` di `vercel.json` ke region terdekat dengan database; paket Hobby hanya boleh satu region.
 
-Saat build, `vercel/build.cjs` menjalankan semua migrasi. Jika `OPENJOB_PUBLIC_DEMO=1` dan database masih kosong, build juga membuat data contoh: dua akun, empat perusahaan, dan sembilan lowongan.
+Saat build, `infra/vercel/build.cjs` menjalankan semua migrasi. Jika `OPENJOB_PUBLIC_DEMO=1` dan database masih kosong, build juga membuat data contoh: dua akun, empat perusahaan, dan sembilan lowongan.
 
 ### 3. Isi environment variables
 
@@ -44,7 +44,7 @@ Buka **Settings → Environment Variables** dan isi:
 
 | Nama | Isi |
 | --- | --- |
-| `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY`, `PASSWORD_RESET_KEY` | Jalankan `node vercel/secrets.cjs` di komputer Anda, lalu salin ketiga baris hasilnya. Jangan dibagikan. |
+| `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY`, `PASSWORD_RESET_KEY` | Jalankan `node infra/vercel/secrets.cjs` di komputer Anda, lalu salin ketiga baris hasilnya. Jangan dibagikan. |
 | `OPENJOB_PUBLIC_DEMO` | `1` agar data contoh dibuat dan akun contoh dikunci |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD` | Opsional. Pengaturan SMTP, lihat tabel di bawah |
 | `MAIL_FROM` | Opsional. Alamat pengirim, misalnya `OpenJob <alamat@domain-anda>` |

@@ -21,7 +21,7 @@ const { spawn } = require("node:child_process");
       "-p",
       "openjob-qa",
       "-f",
-      path.resolve(__dirname, "../../compose.qa.yml"),
+      path.resolve(__dirname, "../../infra/docker/compose.qa.yml"),
       "up",
       "-d",
       "--wait",
