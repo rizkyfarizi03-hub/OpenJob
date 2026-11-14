@@ -48,9 +48,7 @@ Satu akun memakai satu peran: `user` untuk pelamar atau `employer` untuk perekru
 Gunakan database pengembangan yang sesuai dan backup data sebelum menerapkan migrasi. `.env` yang sudah ada tidak ditimpa oleh pengembangan website ini.
 
 ```powershell
-# Folder utama: jalankan RabbitMQ, Redis, dan Mailpit sesuai README awal
-docker compose -f infra/docker/compose.dev.yml up -d
-
+# RabbitMQ, Redis, dan SMTP harus sudah tersedia sesuai .env
 # Terminal API; PostgreSQL harus sudah tersedia sesuai .env
 cd openjob_api
 npm run migrate
@@ -142,4 +140,3 @@ Tes website menggunakan PGlite, port HTTP acak, serta upload sementara, tanpa Po
 ## Dokumen terkait
 
 - [RIWAYAT-PERUBAHAN.md](RIWAYAT-PERUBAHAN.md): catatan perbaikan dan fitur per tanggal, termasuk cache Redis, lupa password, verifikasi email, dan mode Vercel.
-- [PENGUJIAN-POSTGRES.md](PENGUJIAN-POSTGRES.md): PostgreSQL Docker untuk pengujian dan website pengujian di port 3101.

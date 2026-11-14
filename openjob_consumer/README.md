@@ -32,7 +32,6 @@ Sebelum menjalankan versi ini, hentikan API/publisher/consumer dan jalankan `npm
 
 Untuk memeriksa kegagalan, lihat antrean `openjob.application.created.failed` / `openjob.application.status_changed.failed` dan event dengan `failed_at IS NOT NULL` pada tabel outbox. Setelah penyebab diperbaiki, operator dapat menjadwalkan ulang **event yang dipilih dan belum notified** dengan mereset `failed_at`, `failure_count`, `last_error`, `published_at` dan mengatur `next_attempt_at=NOW()`. Pemulihan ini belum memiliki UI dan tidak dilakukan otomatis.
 
-Pengujian lokal layanan nyata: dari `openjob_api`, jalankan `npm run test:notifications:live` setelah RabbitMQ dan Mailpit pada `infra/docker/compose.dev.yml` siap. Skrip memakai PGlite sementara dan antrean pengujian terpisah yang dibersihkan setelah selesai; dua email contoh masuk Mailpit lokal pada port 8025. Skrip tidak memakai `.env`, PostgreSQL asli, antrean produksi, atau SMTP eksternal. Kedua folder perlu dependency terpasang untuk menjalankan skrip gabungan ini.
 
 Notifikasi menggunakan semantik *at-least-once*, bukan jaminan exactly-once: crash setelah SMTP menerima pesan tetapi sebelum commit database masih memungkinkan duplikasi email.
 
@@ -42,4 +41,4 @@ Notifikasi menggunakan semantik *at-least-once*, bukan jaminan exactly-once: cra
 
 Antrean tambahan `openjob.account.email_verification` dan `openjob.account.email_verification.failed` memakai payload ID permintaan saja. Jalankan migrasi API `1793400000000_email_verification.js` sebelum menjalankan API/publisher/consumer versi ini. Konfigurasi memakai `PASSWORD_RESET_KEY` dan `WEB_BASE_URL` yang sama di API dan consumer; tujuan HMAC verifikasi berbeda dari reset password. Tautan berlaku 24 jam. Consumer melewati permintaan kedaluwarsa, dibatalkan, sudah dipakai, atau alamat yang sudah diverifikasi/berubah.
 
-Uji layanan lokal terbaru mencakup empat email contoh: lamaran, perubahan status, reset password, dan verifikasi email. Mode demo email pada `npm run demo:mail` mengirim email akun langsung ke Mailpit lokal dengan database sementara; tidak memakai antrean aplikasi asli.
+Uji layanan lokal terbaru mencakup empat email contoh: lamaran, perubahan status, reset password, dan verifikasi email.

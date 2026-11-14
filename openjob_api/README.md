@@ -26,7 +26,6 @@ Consumer menjalankan proses tersendiri dari `../openjob_consumer`. **Tidak ada i
 - `npm run migrate`: jalankan migrasi PostgreSQL.
 - `npm run test:unit`: pengujian publisher/queue dengan mock tanpa layanan eksternal.
 - `npm test`: 37 tes API/publisher dan integrasi dengan PGlite sementara; tidak memerlukan PostgreSQL asli atau port 3000.
-- `npm run test:normal-start`: uji kode utama API dan consumer sebagai proses terpisah pada PostgreSQL Docker QA, tanpa mock modul; membutuhkan PostgreSQL QA, RabbitMQ, dan Mailpit lokal serta port 3102 kosong.
 
 ## Penting saat menguji
 

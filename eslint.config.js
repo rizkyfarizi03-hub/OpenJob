@@ -3,12 +3,7 @@ const globals = require("globals");
 
 module.exports = [
   {
-    ignores: [
-      "**/node_modules/**",
-      "openjob_api/.qa-postgres/**",
-      "openjob_api/qa-postgres-files/**",
-      "openjob_api/uploads/**",
-    ],
+    ignores: ["**/node_modules/**", "openjob_api/uploads/**"],
   },
   js.configs.recommended,
   {
