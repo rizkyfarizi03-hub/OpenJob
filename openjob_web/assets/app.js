@@ -318,6 +318,12 @@ function ago(v) {
 }
 // Peringatan lowongan mencurigakan dari hasil pemeriksaan server.
 function riskNotice(j) {
+  if (j.risk_level === "rendah")
+    return (
+      '<p class="risk-checked tiny muted">Diperiksa otomatis' +
+      (j.risk_source === "ai" ? " dengan AI" : " dengan aturan kata kunci") +
+      ": tidak ditemukan tanda penipuan.</p>"
+    );
   if (j.risk_level !== "tinggi" && j.risk_level !== "sedang") return "";
   const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
   return (
@@ -333,7 +339,9 @@ function riskNotice(j) {
         reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
         "</ul>"
       : "") +
-    "<small>Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau kirim data pribadi sebelum memastikan lowongan ini resmi.</small></div>"
+    "<small>Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau kirim data pribadi sebelum memastikan lowongan ini resmi. Diperiksa otomatis" +
+    (j.risk_source === "ai" ? " dengan AI." : " dengan aturan kata kunci.") +
+    "</small></div>"
   );
 }
 const riskTag = (j) =>

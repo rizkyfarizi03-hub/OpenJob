@@ -11,7 +11,7 @@ const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 const fields = `j.id,j.owner_id,j.company_id,j.category_id,j.title,j.description,j.job_type,
  j.experience_level,j.location_type,j.location_city,j.is_salary_visible,j.status,j.created_at,
- j.risk_level,j.risk_reasons,
+ j.risk_level,j.risk_reasons,j.risk_source,
  CASE WHEN j.is_salary_visible THEN j.salary_min ELSE NULL END AS salary_min,
  CASE WHEN j.is_salary_visible THEN j.salary_max ELSE NULL END AS salary_max,
  c.name AS company_name,c.description AS company_description,c.logo_updated_at AS company_logo_updated_at,cat.name AS category_name`;

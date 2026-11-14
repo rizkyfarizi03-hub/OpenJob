@@ -19,6 +19,12 @@ test("aturan kata kunci: penipuan terdeteksi, lowongan wajar tidak", () => {
     "Membangun antarmuka web dengan React. BPJS dan cuti tahunan.",
   ];
   for (const text of fine) assert.equal(rules(text).level, "rendah", text);
+  assert.equal(rules("Judol, nanti ada orang yang samperin").level, "tinggi");
+  assert.equal(rules("Admin slot gacor, gaji harian").level, "tinggi");
+  assert.equal(
+    rules("Pilih slot waktu wawancara yang tersedia.").level,
+    "rendah",
+  );
   const easy = rules(
     "Kerja like dan subscribe, penghasilan 500 ribu per hari.",
   );
@@ -77,6 +83,22 @@ test("Gemini: hasil digabung, tidak bisa menurunkan aturan, gagal tetap aman", a
   });
   assert.equal(r.level, "tinggi");
   assert.equal(r.reasons.length, 1);
+
+  // Model pertama penuh (503): model cadangan dipakai.
+  const tried = [];
+  global.fetch = async (url, options) => {
+    tried.push(url.split("/models/")[1].split(":")[0]);
+    if (tried.length === 1)
+      return { ok: false, status: 503, json: async () => ({}) };
+    return reply({ risiko: "sedang", alasan: ["Deskripsi sangat minim."] })(
+      url,
+      options,
+    );
+  };
+  r = await assess(job);
+  assert.equal(r.level, "sedang");
+  assert.equal(tried.length, 2);
+  assert.notEqual(tried[0], tried[1]);
 
   // Gemini error atau jawaban di luar format: hanya aturan yang dipakai.
   global.fetch = reply({}, false);

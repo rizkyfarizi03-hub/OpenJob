@@ -610,6 +610,9 @@ header {
   color: #9c3b22;
 }
 /* Peringatan lowongan mencurigakan di halaman detail. */
+.risk-checked {
+  margin: 14px 0 0;
+}
 .notice.risk {
   margin: 18px 0 0;
 }
