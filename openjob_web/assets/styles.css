@@ -609,6 +609,40 @@ header {
   background: #fbe9e4;
   color: #9c3b22;
 }
+.tag.warn {
+  background: #fff3d6;
+  color: #7a5a0c;
+}
+.tag.safe {
+  background: #e3f3e6;
+  color: #2f6b3f;
+}
+/* Penjelasan hasil pemeriksaan di dasbor perekrut. */
+.risk-legend ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  gap: 6px;
+}
+.risk-legend .tag {
+  display: inline-block;
+  min-width: 62px;
+  text-align: center;
+  margin-right: 6px;
+}
+.risk-cell {
+  min-width: 220px;
+}
+.risk-cell small {
+  display: block;
+  margin-top: 4px;
+}
+.risk-reasons {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
 /* Peringatan lowongan mencurigakan di halaman detail. */
 .risk-checked {
   margin: 14px 0 0;

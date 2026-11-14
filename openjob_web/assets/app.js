@@ -320,8 +320,8 @@ function ago(v) {
 function riskNotice(j) {
   if (j.risk_level === "rendah")
     return (
-      '<p class="risk-checked tiny muted">Diperiksa otomatis' +
-      (j.risk_source === "ai" ? " dengan AI" : " dengan aturan kata kunci") +
+      '<p class="risk-checked tiny muted">Diperiksa otomatis dengan ' +
+      riskSource(j) +
       ": tidak ditemukan tanda penipuan.</p>"
     );
   if (j.risk_level !== "tinggi" && j.risk_level !== "sedang") return "";
@@ -340,12 +340,50 @@ function riskNotice(j) {
         "</ul>"
       : "") +
     "<small>Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau kirim data pribadi sebelum memastikan lowongan ini resmi. Diperiksa otomatis" +
-    (j.risk_source === "ai" ? " dengan AI." : " dengan aturan kata kunci.") +
+    " dengan " +
+    riskSource(j) +
+    "." +
     "</small></div>"
   );
 }
-const riskTag = (j) =>
-  j.risk_level === "tinggi" ? '<span class="tag risk">Perlu dicek</span>' : "";
+// Label hasil pemeriksaan: Bahaya, Sedang, atau Aman. Lowongan yang belum
+// diperiksa tidak diberi label.
+const RISK_LABELS = {
+  tinggi: ["Bahaya", "risk"],
+  sedang: ["Sedang", "warn"],
+  rendah: ["Aman", "safe"],
+};
+const riskTag = (j) => {
+  const found = RISK_LABELS[j.risk_level];
+  return found
+    ? '<span class="tag ' + found[1] + '">' + found[0] + "</span>"
+    : "";
+};
+const riskSource = (j) =>
+  j.risk_source === "ai" ? "AI dan aturan kata kunci" : "aturan kata kunci";
+// Penjelasan hasil pemeriksaan untuk perekrut di dasbor.
+function riskDetail(j) {
+  if (!RISK_LABELS[j.risk_level])
+    return '<small class="muted">Sedang diperiksa…</small>';
+  const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
+  return (
+    riskTag(j) +
+    (reasons.length
+      ? '<ul class="risk-reasons">' +
+        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+        "</ul>"
+      : "<small>Tidak ditemukan tanda penipuan.</small>") +
+    '<small class="muted">Diperiksa dengan ' +
+    riskSource(j) +
+    "</small>"
+  );
+}
+const riskLegend =
+  '<div class="notice risk-legend"><strong>Pemeriksaan otomatis lowongan</strong><ul>' +
+  '<li><span class="tag risk">Bahaya</span> Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah.</li>' +
+  '<li><span class="tag warn">Sedang</span> Ada hal yang perlu diperjelas, misalnya janji penghasilan tidak wajar, proses tanpa seleksi, atau deskripsi terlalu minim. Pelamar melihat peringatan kuning.</li>' +
+  '<li><span class="tag safe">Aman</span> Tidak ditemukan tanda penipuan.</li>' +
+  "</ul><small>Setiap kali judul atau deskripsi diubah, lowongan diperiksa ulang secara otomatis. Lowongan tetap tayang apa pun hasilnya.</small></div>";
 const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;
 function card(j, i = 0) {
   // Pada bookmark, created_at adalah waktu menyimpan; waktu publikasi ada di job_created_at.
@@ -598,7 +636,9 @@ async function jobDetail(id) {
     esc(label(j.experience_level)) +
     '</span><span class="tag green">' +
     esc(label(j.location_type)) +
-    '</span></div><div class="detail-summary"><div><span>Gaji per bulan</span><strong>' +
+    "</span>" +
+    riskTag(j) +
+    '</div><div class="detail-summary"><div><span>Gaji per bulan</span><strong>' +
     esc(salary(j)) +
     "</strong></div><div><span>Bidang pekerjaan</span><strong>" +
     esc(j.category_name) +
@@ -1371,7 +1411,7 @@ async function employer(section, params = new URLSearchParams()) {
       true,
     );
   const table = j.jobs.length
-    ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Status</th><th>Pelamar</th><th>Aksi</th></tr></thead><tbody>' +
+    ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Status</th><th>Pemeriksaan</th><th>Pelamar</th><th>Aksi</th></tr></thead><tbody>' +
       j.jobs
         .map(
           (x) =>
@@ -1383,7 +1423,8 @@ async function employer(section, params = new URLSearchParams()) {
             esc(x.location_city || label(x.location_type)) +
             "</small></td><td>" +
             status(x.status) +
-            riskTag(x) +
+            '</td><td class="risk-cell">' +
+            riskDetail(x) +
             "</td><td>" +
             x.applicant_count +
             '</td><td><div class="actions"><button class="btn secondary small" data-action="job-form" data-id="' +
@@ -1424,6 +1465,7 @@ async function employer(section, params = new URLSearchParams()) {
           '</h2><button class="btn" data-action="job-form">' +
           icon("plus") +
           "Pasang Lowongan</button></div>" +
+          riskLegend +
           table
         : guide
           ? ""

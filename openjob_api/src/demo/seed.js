@@ -152,6 +152,16 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
     }
   }
 
+  // Lowongan contoh langsung diberi hasil pemeriksaan aturan kata kunci.
+  const { rules } = require("../jobRisk");
+  for (const job of jobs) {
+    const result = rules(job.title + "\n" + job.description);
+    job.risk_level = result.level;
+    job.risk_reasons = JSON.stringify(result.reasons);
+    job.risk_source = "aturan";
+    job.risk_checked_at = job.created_at;
+  }
+
   const documents = [],
     files = [],
     applicantIds = [];
@@ -274,6 +284,10 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       "is_salary_visible",
       "status",
       "created_at",
+      "risk_level",
+      "risk_reasons",
+      "risk_source",
+      "risk_checked_at",
     ],
     jobs,
   );
