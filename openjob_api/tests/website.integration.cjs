@@ -67,7 +67,12 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
         r.headers.get("content-security-policy").includes("script-src 'self'"),
       );
       assert.equal(r.headers.get("cache-control"), "no-store");
-      for (const asset of ["app.js", "styles.css", "favicon.svg"]) {
+      for (const asset of [
+        "js/core.js",
+        "js/main.js",
+        "styles.css",
+        "favicon.svg",
+      ]) {
         const response = await fetch(base + "/assets/" + asset);
         assert.equal(response.status, 200);
         assert.equal(response.headers.get("cache-control"), "no-cache");

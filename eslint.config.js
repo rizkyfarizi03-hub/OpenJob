@@ -25,7 +25,10 @@ module.exports = [
     },
   },
   {
-    files: ["openjob_web/**/*.js"],
-    languageOptions: { sourceType: "module", globals: globals.browser },
+    // File frontend berbagi satu lingkup global dan saling memakai fungsi lintas file,
+    // jadi pemeriksaan "tidak dipakai" dan "tidak dikenal" per file tidak berlaku.
+    files: ["openjob_web/assets/js/*.js"],
+    languageOptions: { sourceType: "script", globals: globals.browser },
+    rules: { "no-unused-vars": "off", "no-undef": "off" },
   },
 ];

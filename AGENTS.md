@@ -33,6 +33,7 @@ File ini dibaca oleh asisten AI (Claude, Copilot, Cursor, dan sejenisnya) sebelu
 - Komentar dan teks tampilan dalam bahasa Indonesia.
 - Format dengan Prettier, periksa dengan ESLint (`npm run format`, `npm run lint` dari root).
 - Frontend tidak memakai inline style atau inline script karena CSP situs melarangnya.
+- File di `openjob_web/assets/js/` berbagi satu lingkup global dan dimuat berurutan dari `index.html`. File baru harus didaftarkan di sana; nama fungsi tidak boleh bentrok antar file.
 - Setiap fitur baru disertai pengujian.
 
 ## Pengujian sebelum commit

@@ -191,7 +191,8 @@ const ok = (m) => console.log("ok", ++n, m);
 
   assert.equal((await call("/")).code, 200);
   for (const a of [
-    "/assets/app.js",
+    "/assets/js/core.js",
+    "/assets/js/main.js",
     "/assets/styles.css",
     "/assets/fonts/inter-latin-wght-normal.woff2",
   ])

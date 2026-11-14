@@ -1,6 +1,7 @@
 // Uji alur frontend terhadap server demo dalam memori, memakai jsdom.
 // Jalankan dari folder utama: npm run test:ui (butuh npm ci di openjob_api).
 const fs = require("fs");
+const vm = require("vm");
 const path = require("path");
 const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
@@ -16,9 +17,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const s = app.listen(0, "127.0.0.1", () => r(s));
   });
   const base = "http://127.0.0.1:" + server.address().port;
-  const html = fs
-    .readFileSync(path.resolve(__dirname, "../index.html"), "utf8")
-    .replace(/<script[^>]*><\/script>/, "");
+  const page = fs.readFileSync(
+    path.resolve(__dirname, "../index.html"),
+    "utf8",
+  );
+  // Skrip dijalankan manual, sesuai urutan di index.html.
+  const scripts = [
+    ...page.matchAll(/<script defer src="\/assets\/(js\/[\w.-]+)"><\/script>/g),
+  ].map((m) => m[1]);
+  const html = page.replace(/<script[^>]*><\/script>\s*/g, "");
   const dom = new JSDOM(html, {
     url: base + "/",
     runScripts: "outside-only",
@@ -36,7 +43,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   w.scrollTo = () => {};
   const errors = [];
   w.addEventListener("error", (e) => errors.push(e.message));
-  w.eval(fs.readFileSync(path.resolve(__dirname, "../assets/app.js"), "utf8"));
+  assert.ok(
+    scripts.length >= 2,
+    "index.html harus memuat skrip dari assets/js",
+  );
+  // Sama seperti <script> biasa di peramban: semua file berbagi satu lingkup global.
+  const context = dom.getInternalVMContext();
+  for (const file of scripts) {
+    const filename = path.resolve(__dirname, "../assets", file);
+    new vm.Script(fs.readFileSync(filename, "utf8"), { filename }).runInContext(
+      context,
+    );
+  }
   const $ = (s) => d.querySelector(s),
     $$ = (s) => [...d.querySelectorAll(s)];
   const until = async (fn, what) => {

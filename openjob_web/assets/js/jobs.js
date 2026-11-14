@@ -1,0 +1,396 @@
+"use strict";
+// Lowongan: umur tayang, hasil pemeriksaan, kartu, beranda, pencarian, dan halaman detail.
+// Umur lowongan dalam bahasa sehari-hari, dihitung dari waktu publikasi.
+function ago(v) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(v)) / 60000));
+  if (minutes < 5) return "Baru saja";
+  if (minutes < 60) return minutes + " menit lalu";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + " jam lalu";
+  const days = Math.floor(hours / 24);
+  if (days < 7) return days + " hari lalu";
+  if (days < 30) return Math.floor(days / 7) + " minggu lalu";
+  if (days < 365) return Math.floor(days / 30) + " bulan lalu";
+  return "Lebih dari setahun lalu";
+}
+// Peringatan lowongan mencurigakan dari hasil pemeriksaan server.
+function riskNotice(j) {
+  if (j.risk_level === "rendah")
+    return (
+      '<p class="risk-checked tiny muted">Diperiksa otomatis dengan ' +
+      riskSource(j) +
+      ": tidak ditemukan tanda penipuan.</p>"
+    );
+  if (j.risk_level !== "tinggi" && j.risk_level !== "sedang") return "";
+  const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
+  return (
+    '<div class="notice risk ' +
+    j.risk_level +
+    '"><strong>' +
+    (j.risk_level === "tinggi"
+      ? "Waspada: lowongan ini menunjukkan tanda penipuan"
+      : "Periksa lagi sebelum melamar") +
+    "</strong>" +
+    (reasons.length
+      ? "<ul>" +
+        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+        "</ul>"
+      : "") +
+    "<small>Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau kirim data pribadi sebelum memastikan lowongan ini resmi. Diperiksa otomatis" +
+    " dengan " +
+    riskSource(j) +
+    "." +
+    "</small></div>"
+  );
+}
+// Label hasil pemeriksaan: Bahaya, Sedang, atau Aman. Lowongan yang belum
+// diperiksa tidak diberi label.
+const RISK_LABELS = {
+  tinggi: ["Bahaya", "risk"],
+  sedang: ["Sedang", "warn"],
+  rendah: ["Aman", "safe"],
+};
+const riskTag = (j) => {
+  const found = RISK_LABELS[j.risk_level];
+  return found
+    ? '<span class="tag ' + found[1] + '">' + found[0] + "</span>"
+    : "";
+};
+const riskSource = (j) =>
+  j.risk_source === "ai" ? "AI dan aturan kata kunci" : "aturan kata kunci";
+// Penjelasan hasil pemeriksaan untuk perekrut di dasbor.
+function riskDetail(j) {
+  if (!RISK_LABELS[j.risk_level])
+    return '<small class="muted">Sedang diperiksa…</small>';
+  const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
+  return (
+    riskTag(j) +
+    (reasons.length
+      ? '<ul class="risk-reasons">' +
+        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+        "</ul>"
+      : "<small>Tidak ditemukan tanda penipuan.</small>") +
+    '<small class="muted">Diperiksa dengan ' +
+    riskSource(j) +
+    "</small>"
+  );
+}
+const riskLegend =
+  '<div class="notice risk-legend"><strong>Pemeriksaan otomatis lowongan</strong><ul>' +
+  '<li><span class="tag risk">Bahaya</span> Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah.</li>' +
+  '<li><span class="tag warn">Sedang</span> Ada hal yang perlu diperjelas, misalnya janji penghasilan tidak wajar, proses tanpa seleksi, atau deskripsi terlalu minim. Pelamar melihat peringatan kuning.</li>' +
+  '<li><span class="tag safe">Aman</span> Tidak ditemukan tanda penipuan.</li>' +
+  "</ul><small>Setiap kali judul atau deskripsi diubah, lowongan diperiksa ulang secara otomatis. Lowongan tetap tayang apa pun hasilnya.</small></div>";
+const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;
+function card(j, i = 0) {
+  // Pada bookmark, created_at adalah waktu menyimpan; waktu publikasi ada di job_created_at.
+  const posted = j.job_created_at || j.created_at;
+  const b =
+    !state.user || state.user.role === "user"
+      ? '<button class="icon-btn ' +
+        (state.bookmarks.has(j.id) ? "saved" : "") +
+        '" data-action="bookmark" data-id="' +
+        esc(j.id) +
+        '" aria-label="Simpan lowongan" aria-pressed="' +
+        state.bookmarks.has(j.id) +
+        '">' +
+        icon("bookmark") +
+        "</button>"
+      : "";
+  return (
+    '<article class="job-card"><div class="card-top">' +
+    avatar(j.company_name, i, j.company_id, j.company_logo_updated_at) +
+    '<div class="company-meta">' +
+    link("#/companies/" + j.company_id, esc(j.company_name), "") +
+    "<small>" +
+    esc(j.location_city || label(j.location_type)) +
+    (posted
+      ? ' · <time datetime="' +
+        esc(new Date(posted).toISOString()) +
+        '" title="' +
+        esc(date(posted)) +
+        '">' +
+        ago(posted) +
+        "</time>"
+      : "") +
+    "</small></div>" +
+    b +
+    "</div><h3>" +
+    link("#/jobs/" + j.id, esc(j.title), "") +
+    '</h3><div class="tags">' +
+    (posted && isNew(posted) ? '<span class="tag new">Baru</span>' : "") +
+    riskTag(j) +
+    '<span class="tag">' +
+    esc(label(j.job_type)) +
+    '</span><span class="tag">' +
+    esc(label(j.experience_level)) +
+    '</span><span class="tag green">' +
+    esc(label(j.location_type)) +
+    '</span></div><div class="card-bottom"><span class="salary">' +
+    esc(salary(j)) +
+    "</span>" +
+    link("#/jobs/" + j.id, "Detail " + icon("arrow"), "text-link") +
+    "</div></article>"
+  );
+}
+function searchForm(p = new URLSearchParams(), cls = "") {
+  return (
+    '<form class="searchbar ' +
+    cls +
+    '" data-form="search"><label class="search-field">' +
+    icon("search") +
+    '<input name="title" aria-label="Posisi atau kata kunci" placeholder="Posisi atau kata kunci" value="' +
+    esc(p.get("title") || "") +
+    '"></label><label class="search-field">' +
+    icon("pin") +
+    '<input name="location" aria-label="Kota" placeholder="Kota atau lokasi" value="' +
+    esc(p.get("location") || "") +
+    '"></label><button class="btn" type="submit">Cari Lowongan</button></form>'
+  );
+}
+async function home() {
+  const d = await api("/jobs?limit=6"),
+    ci = ["code", "design", "chart", "bag", "coin", "chat"];
+  return (
+    '<section class="hero"><div class="hero-inner"><div class="hero-copy"><div class="eyebrow">PELUANG BARU, CERITA BARU</div><h1>Langkah berikutnya.<br><em>Dimulai di sini.</em></h1><p>Temukan pekerjaan yang memberi ruang untuk berkembang. Karier yang tepat dimulai dari satu peluang.</p>' +
+    searchForm() +
+    '<div class="popular"><span>Pencarian populer:</span><a href="#/jobs?title=Designer">Designer</a><a href="#/jobs?title=Developer">Developer</a><a href="#/jobs?title=Marketing">Marketing</a></div></div><div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-panel"><div class="art-arrow">↗</div><span>MAKE ROOM TO GROW</span></div><div class="float-card top"><div class="mini-icon">' +
+    icon("bag") +
+    '</div><div><strong>Peluang yang lebih cocok</strong><span>Untuk langkah besar berikutnya</span></div></div><div class="float-card bottom"><div class="mini-icon">' +
+    icon("check") +
+    '</div><div><strong>Siap untuk berkembang?</strong><span>Mulai perjalanan karier Anda</span></div></div><span class="spark">✳</span></div></div></section><div class="trust-row"><div class="trust-inner"><strong>Karier Anda, pilihan Anda.</strong><span>' +
+    icon("search") +
+    "Temukan pekerjaan yang sesuai</span><span>" +
+    icon("file") +
+    "Lamar dengan CV pilihan Anda</span><span>" +
+    icon("chart") +
+    'Pantau proses lamaran</span></div></div><div class="container"><section class="section"><div class="section-head"><div><div class="eyebrow">TEMUKAN BIDANG ANDA</div><h2>Banyak jalan untuk bertumbuh.</h2></div>' +
+    link("#/jobs", "Semua lowongan " + icon("arrow"), "text-link") +
+    '</div><div class="categories">' +
+    // Enam bidang dengan lowongan terbuka terbanyak; semua bidang ada di filter pencarian.
+    [...state.categories]
+      .sort((a, b) => (b.open_jobs || 0) - (a.open_jobs || 0))
+      .slice(0, 6)
+      .map(
+        (c, i) =>
+          '<a class="category" href="#/jobs?category=' +
+          encodeURIComponent(c.id) +
+          '"><div class="mini-icon">' +
+          icon(ci[i]) +
+          "</div><div><strong>" +
+          esc(c.name) +
+          "</strong><br><span>Jelajahi peluang ↗</span></div></a>",
+      )
+      .join("") +
+    '</div></section><section class="section"><div class="section-head"><div><div class="eyebrow">LANGKAH BARU MENANTI</div><h2>Lowongan terbaru</h2><p>Temukan peran berikutnya yang bisa jadi milik Anda.</p></div>' +
+    link("#/jobs", "Lihat semua " + icon("arrow"), "text-link") +
+    '</div><div class="job-grid">' +
+    (d.jobs.length
+      ? d.jobs.map(card).join("")
+      : empty(
+          "Peluang baru segera hadir",
+          "Belum ada lowongan aktif. Kunjungi kembali atau pasang lowongan pertama.",
+        )) +
+    '</div></section><section class="cta"><div><div class="eyebrow">UNTUK PERUSAHAAN</div><h2>Tim hebat dimulai dari orang yang tepat.</h2><p>Temukan talenta untuk tumbuh bersama perusahaan Anda.</p></div>' +
+    link(
+      state.user && state.user.role !== "user"
+        ? "#/employer"
+        : "#/register?role=employer",
+      "Mulai Merekrut " + icon("arrow"),
+      "btn lime",
+    ) +
+    "</section></div>"
+  );
+}
+
+async function listing(params) {
+  const q = new URLSearchParams(params);
+  q.set("limit", "8");
+  const d = await api("/jobs?" + q),
+    p = d.pagination;
+  return (
+    '<div class="container">' +
+    heading(
+      "Temukan ruang untuk berkembang.",
+      "Pekerjaan berikutnya, satu pencarian lebih dekat.",
+      "JELAJAHI LOWONGAN",
+    ) +
+    searchForm(params, "listing-search") +
+    '<button class="btn secondary filter-toggle" data-action="filters">' +
+    icon("filter") +
+    'Filter lowongan</button><div class="listing-layout"><aside class="filter-panel"><h3>Filter lowongan</h3><form data-form="filters">' +
+    field("title", "Kata kunci", "text", params.get("title") || "") +
+    field("location", "Kota", "text", params.get("location") || "") +
+    select(
+      "category",
+      "Bidang pekerjaan",
+      state.categories.map((c) => [c.id, c.name]),
+      params.get("category"),
+      "Semua bidang",
+    ) +
+    select(
+      "job_type",
+      "Tipe pekerjaan",
+      ["full-time", "part-time", "contract", "internship", "freelance"],
+      params.get("job_type"),
+      "Semua tipe",
+    ) +
+    select(
+      "location_type",
+      "Sistem kerja",
+      ["remote", "hybrid", "on-site"],
+      params.get("location_type"),
+      "Semua sistem",
+    ) +
+    select(
+      "experience_level",
+      "Pengalaman",
+      ["entry", "junior", "mid", "senior", "lead"],
+      params.get("experience_level"),
+      "Semua level",
+    ) +
+    field(
+      "min_salary",
+      "Gaji minimum / bulan (Rp)",
+      "text",
+      money(params.get("min_salary")),
+      'inputmode="numeric" autocomplete="off" data-money placeholder="Contoh: 5.000.000"',
+    ) +
+    select(
+      "posted",
+      "Waktu tayang",
+      [
+        ["1", "24 jam terakhir"],
+        ["7", "7 hari terakhir"],
+        ["30", "30 hari terakhir"],
+      ],
+      params.get("posted"),
+      "Semua waktu",
+    ) +
+    '<button class="btn full">Terapkan filter</button>' +
+    link("#/jobs", "Reset filter", "btn ghost full") +
+    '</form></aside><section><div class="results-head"><span><strong>' +
+    p.total +
+    '</strong> lowongan ditemukan</span><label class="sort">Urutkan<select id="job-sort"><option value="newest">Terbaru</option><option value="salary" ' +
+    (params.get("sort") === "salary" ? "selected" : "") +
+    '>Gaji tertinggi</option></select></label></div><div class="job-grid">' +
+    (d.jobs.length
+      ? d.jobs.map(card).join("")
+      : empty(
+          "Belum ada yang cocok",
+          "Coba kata kunci lain atau kurangi filter pencarian.",
+          link("#/jobs", "Lihat semua lowongan", "btn secondary"),
+        )) +
+    "</div>" +
+    (p.pages > 1
+      ? '<div class="pagination"><button class="btn secondary small" data-action="page" data-page="' +
+        (p.page - 1) +
+        '" ' +
+        (p.page === 1 ? "disabled" : "") +
+        ">Sebelumnya</button><span>" +
+        p.page +
+        " / " +
+        p.pages +
+        '</span><button class="btn secondary small" data-action="page" data-page="' +
+        (p.page + 1) +
+        '" ' +
+        (p.page >= p.pages ? "disabled" : "") +
+        ">Berikutnya</button></div>"
+      : "") +
+    "</section></div></div>"
+  );
+}
+// Jumlah kecil dibulatkan agar tidak menebak siapa pelamarnya dan tidak mematahkan semangat.
+const applicantCount = (n) =>
+  n === 0
+    ? "Belum ada pelamar. Jadilah yang pertama."
+    : n < 5
+      ? "Kurang dari 5 pelamar sejauh ini."
+      : currency(n) + " pelamar sejauh ini.";
+async function jobDetail(id) {
+  const j = await api("/jobs/" + encodeURIComponent(id));
+  let a;
+  if (state.user?.role === "user")
+    a = (await api("/profile/applications")).applications.find(
+      (x) => x.job_id === id,
+    );
+  return (
+    '<div class="container"><div class="page-head"><div class="breadcrumb">' +
+    link("#/jobs", "Cari Lowongan", "") +
+    " / " +
+    esc(j.title) +
+    '</div></div><div class="detail-layout"><div><article class="panel"><div class="card-top">' +
+    avatar(j.company_name, 0, j.company_id, j.company_logo_updated_at) +
+    '<div class="company-meta">' +
+    link("#/companies/" + j.company_id, esc(j.company_name), "") +
+    "<small>" +
+    esc(j.location_city || label(j.location_type)) +
+    "</small></div>" +
+    statusTag(j.status) +
+    '</div><h1 class="detail-title">' +
+    esc(j.title) +
+    '</h1><div class="tags"><span class="tag">' +
+    esc(label(j.job_type)) +
+    '</span><span class="tag">' +
+    esc(label(j.experience_level)) +
+    '</span><span class="tag green">' +
+    esc(label(j.location_type)) +
+    "</span>" +
+    riskTag(j) +
+    '</div><div class="detail-summary"><div><span>Gaji per bulan</span><strong>' +
+    esc(salary(j)) +
+    "</strong></div><div><span>Bidang pekerjaan</span><strong>" +
+    esc(j.category_name) +
+    "</strong></div><div><span>Lokasi</span><strong>" +
+    esc(j.location_city || label(j.location_type)) +
+    "</strong></div><div><span>Dipublikasikan</span><strong>" +
+    ago(j.created_at) +
+    " · " +
+    date(j.created_at) +
+    "</strong></div></div>" +
+    riskNotice(j) +
+    '<div class="divider"></div><h2>Tentang pekerjaan ini</h2><div class="detail-description">' +
+    esc(j.description) +
+    '</div></article><section class="panel"><h2>Tentang ' +
+    esc(j.company_name) +
+    '</h2><p class="detail-description">' +
+    esc(j.company_description || "Informasi perusahaan belum ditambahkan.") +
+    "</p>" +
+    link(
+      "#/companies/" + j.company_id,
+      "Lihat profil perusahaan " + icon("arrow"),
+      "text-link",
+    ) +
+    '</section></div><aside class="sticky"><div class="panel"><h2>Langkah baru Anda?</h2><p class="muted tiny">Kenali perannya. Siapkan CV terbaik. Mulai perjalanan berikutnya.</p>' +
+    (j.status === "open" && j.applicant_count != null
+      ? '<p class="applicant-count">' +
+        icon("users") +
+        applicantCount(j.applicant_count) +
+        "</p>"
+      : "") +
+    '<div class="stack">' +
+    (a
+      ? '<div class="notice">Lamaran Anda: ' +
+        esc(label(a.status)) +
+        "</div>" +
+        link("#/account", "Lihat lamaran saya")
+      : j.status !== "open"
+        ? '<button class="btn full" disabled>Lowongan ditutup</button>'
+        : state.user && state.user.role !== "user"
+          ? '<div class="notice">Gunakan akun pelamar untuk mengirim lamaran.</div>'
+          : '<button class="btn full" data-action="apply" data-id="' +
+            esc(j.id) +
+            '">Lamar Sekarang ' +
+            icon("arrow") +
+            "</button>") +
+    (!state.user || state.user.role === "user"
+      ? '<button class="btn secondary full" data-action="bookmark" data-id="' +
+        esc(j.id) +
+        '">' +
+        icon("bookmark") +
+        (state.bookmarks.has(j.id) ? "Tersimpan" : "Simpan Lowongan") +
+        "</button>"
+      : "") +
+    '</div></div><div class="notice">Jaga informasi pribadi Anda. Proses lamaran dilakukan melalui akun OpenJob.</div></aside></div></div>'
+  );
+}
