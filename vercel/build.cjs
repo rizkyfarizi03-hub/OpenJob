@@ -32,6 +32,8 @@ const { Pool } = apiRequire("pg");
     log: (message) => console.log(message),
   });
   if (process.env.OPENJOB_PUBLIC_DEMO !== "1") return;
+  // CV contoh disimpan di database, sama seperti CV yang diunggah di Vercel.
+  process.env.OPENJOB_DOCUMENT_STORAGE = "database";
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
   const client = await pool.connect();
   try {

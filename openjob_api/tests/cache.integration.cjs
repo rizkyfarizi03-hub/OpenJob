@@ -342,7 +342,9 @@ test("OpenJob cache: X-Data-Source, invalidasi, dan isolasi antar akun", async (
         async () => {
           throw Error("Redis mati");
         };
-    t.after(() => Object.assign(cache, original));
+    t.after(() => {
+      Object.assign(cache, original);
+    });
     const silenced = t.mock.method(console, "error", () => {});
     const r = await call("/companies/" + company);
     assert.equal(r.code, 200);

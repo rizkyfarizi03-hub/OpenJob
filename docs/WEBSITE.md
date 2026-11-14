@@ -21,6 +21,8 @@ Buka **http://127.0.0.1:3100**. Di Windows, bisa juga klik dua kali `Buka-Demo.c
 | Pelamar | pelamar@example.com | DemoOpenJob123! |
 | Perekrut | perekrut@example.com | DemoOpenJob123! |
 
+Data contoh (26 perusahaan fiktif, sekitar 90 lowongan, 30 pelamar dengan CV PDF, logo, dan riwayat lamaran) dibuat oleh `openjob_api/src/demo/seed.js`. Riwayat lamaran contoh ditandai sudah terkirim, sehingga tidak memicu email.
+
 Alamat tersebut hanya fixture lokal, bukan tujuan pengiriman email. Demo menggunakan PGlite dalam memori, cache dalam memori, dan direktori upload sementara. Data, akun baru, dan perubahan demo tidak disimpan setelah proses berhenti. Tidak menjalankan publisher/consumer atau mengirim email. PostgreSQL asli tidak dihubungi. Setiap startup membuat kunci JWT acak baru; login ulang setelah restart.
 
 Jika port terpakai:

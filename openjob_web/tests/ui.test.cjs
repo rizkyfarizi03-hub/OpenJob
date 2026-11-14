@@ -88,33 +88,44 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await until(() => $(".hero") || $("#main h1"), "home");
   // 0. job age on cards and detail
+  // Angka yang diharapkan diambil dari database, jadi tes tidak bergantung pada isi data contoh.
+  const scalar = async (sql) =>
+    Object.values((await sb.pool.query(sql)).rows[0])[0];
   await sb.pool.query(
     "UPDATE jobs SET created_at=NOW()-INTERVAL '10 days' WHERE id='demo-job-1'",
   );
+  await sb.pool.query(
+    "UPDATE jobs SET created_at=NOW()-INTERVAL '70 minutes' WHERE id='demo-job-2'",
+  );
+  const cardFor = (id) =>
+    $$(".job-card").find((c) => c.querySelector('a[href="#/jobs/' + id + '"]'));
   await go("#/jobs");
-  const cardFor = (title) =>
-    $$(".job-card").find((c) => c.querySelector("h3").textContent === title);
-  assert.ok(cardFor("Frontend Developer").textContent.includes("1 jam lalu"));
-  assert.ok(cardFor("Frontend Developer").querySelector(".tag.new"));
-  // Lowongan tertua berada di halaman kedua.
-  await go("#/jobs?page=2");
-  assert.ok(cardFor("Product Designer").textContent.includes("1 minggu lalu"));
-  assert.equal(cardFor("Product Designer").querySelector(".tag.new"), null);
+  assert.ok(cardFor("demo-job-2").textContent.includes("1 jam lalu"));
+  assert.ok(cardFor("demo-job-2").querySelector(".tag.new"));
+  await go("#/jobs?title=Product%20Designer");
+  assert.ok(cardFor("demo-job-1").textContent.includes("1 minggu lalu"));
+  assert.equal(cardFor("demo-job-1").querySelector(".tag.new"), null);
   // Logo perusahaan menggantikan inisial pada kartu.
   await sb.pool.query(
     "UPDATE companies SET logo_updated_at=NOW() WHERE id='nusa-digital'",
   );
   await go("#/jobs?title=Frontend");
   assert.match(
-    $(".job-card img.company-avatar.logo").getAttribute("src"),
+    cardFor("demo-job-2")
+      .querySelector("img.company-avatar.logo")
+      .getAttribute("src"),
     /^\/api\/companies\/nusa-digital\/logo\?v=\d+$/,
   );
+  // Perusahaan tanpa logo tetap memakai inisial.
   await go("#/jobs?title=Backend");
-  assert.equal($(".job-card img.company-avatar"), null);
-  assert.ok($(".job-card div.company-avatar"));
+  assert.equal(cardFor("demo-job-4").querySelector("img.company-avatar"), null);
+  assert.ok(cardFor("demo-job-4").querySelector("div.company-avatar"));
   // Filter waktu tayang dan jumlah pelamar.
+  const recent = await scalar(
+    "SELECT count(*)::int FROM jobs WHERE status='open' AND created_at >= NOW()-INTERVAL '7 days'",
+  );
   await go("#/jobs?posted=7");
-  assert.ok(text(".results-head").startsWith("8 lowongan"));
+  assert.ok(text(".results-head").startsWith(recent + " lowongan"));
   assert.equal($("#posted").value, "7");
   await go("#/jobs/demo-job-1");
   assert.equal(
@@ -301,9 +312,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   assert.ok($(".timeline li:last-child").classList.contains("latest"));
   $("#dialog").close();
+  const topSalary = await scalar(
+    "SELECT id FROM jobs WHERE status='open' AND is_salary_visible ORDER BY COALESCE(salary_max,salary_min) DESC, created_at DESC, id LIMIT 1",
+  );
+  const above = await scalar(
+    "SELECT count(*)::int FROM jobs WHERE status='open' AND is_salary_visible AND COALESCE(salary_max,salary_min) >= 11000000",
+  );
   await go("#/jobs?sort=salary");
   assert.equal($("#job-sort").value, "salary");
-  assert.equal($(".job-card h3").textContent, "Backend Developer");
+  assert.ok($(".job-card").querySelector('a[href="#/jobs/' + topSalary + '"]'));
   fill("#min_salary", "11000000");
   assert.equal($("#min_salary").value, "11.000.000");
   $("[data-form=filters]").requestSubmit();
@@ -313,7 +330,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   await sleep(200);
   assert.ok(
-    text(".results-head").startsWith("4 lowongan"),
+    text(".results-head").startsWith(above + " lowongan"),
     text(".results-head"),
   );
   ok("status timeline, salary sort and filter");

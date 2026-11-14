@@ -195,7 +195,18 @@ const ok = (m) => console.log("ok", ++n, m);
   const health = (await call("/api/health")).body;
   assert.equal(health.publicDemo, true);
   assert.equal(health.demo, false);
-  assert.equal((await call("/api/jobs")).body.data.pagination.total, 9);
+  const openJobs = await count(
+    "SELECT count(*)::int AS n FROM jobs WHERE status='open'",
+  );
+  assert.ok(openJobs >= 60, "seed should look like a real job board");
+  assert.equal((await call("/api/jobs")).body.data.pagination.total, openJobs);
+  // CV contoh tersimpan di database dan riwayat lamaran contoh tidak mengirim email.
+  assert.equal(
+    await count("SELECT count(*)::int AS n FROM document_files"),
+    await count("SELECT count(*)::int AS n FROM documents"),
+  );
+  await settle();
+  assert.equal(mails.length, 0);
   ok("site, assets, health and seeded jobs are served");
 
   const employer = await login("perekrut@example.com");
@@ -263,16 +274,18 @@ const ok = (m) => console.log("ok", ++n, m);
     );
     return call("/api/documents", "POST", form, candidate);
   };
+  const files = () => count("SELECT count(*)::int AS n FROM document_files");
+  const stored = await files();
   const doc = (await upload()).body.data.documentId;
   assert.ok(doc);
-  assert.equal(await count("SELECT count(*)::int AS n FROM document_files"), 1);
+  assert.equal(await files(), stored + 1);
   const spare = (await upload()).body.data.documentId;
-  assert.equal(await count("SELECT count(*)::int AS n FROM document_files"), 2);
+  assert.equal(await files(), stored + 2);
   assert.equal(
     (await call("/api/documents/" + spare, "DELETE", null, candidate)).code,
     200,
   );
-  assert.equal(await count("SELECT count(*)::int AS n FROM document_files"), 1);
+  assert.equal(await files(), stored + 1);
   ok("CVs are stored in and removed from the database");
 
   const before = mails.length;

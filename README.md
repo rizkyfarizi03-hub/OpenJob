@@ -72,7 +72,7 @@ Buka http://127.0.0.1:3100 lalu masuk dengan akun contoh:
 | Pelamar | pelamar@example.com | DemoOpenJob123! |
 | Perekrut | perekrut@example.com | DemoOpenJob123! |
 
-Data demo disimpan di memori dan hilang ketika proses berhenti. Untuk menjalankan dengan PostgreSQL, RabbitMQ, Redis, dan email, ikuti [docs/MENJALANKAN-OPENJOB.md](docs/MENJALANKAN-OPENJOB.md).
+Data contoh berisi 26 perusahaan fiktif, sekitar 90 lowongan, dan 30 pelamar fiktif dengan CV serta lamaran di berbagai tahap. Isinya ada di `openjob_api/src/demo`. Data demo disimpan di memori dan hilang ketika proses berhenti. Untuk menjalankan dengan PostgreSQL, RabbitMQ, Redis, dan email, ikuti [docs/MENJALANKAN-OPENJOB.md](docs/MENJALANKAN-OPENJOB.md).
 
 ## Pengujian
 

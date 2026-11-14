@@ -80,7 +80,8 @@ Klik **Deploy** (atau **Redeploy** setelah mengisi pengaturan). Setelah selesai:
 
 ## Perilaku khusus demo publik
 
-- Banner di atas situs memberi tahu pengunjung bahwa data bisa berubah dan meminta mereka tidak mengunggah CV asli.
+- Banner di atas situs memberi tahu pengunjung bahwa semua perusahaan dan lowongan fiktif dan meminta mereka tidak mengunggah CV asli.
+- Data contoh hanya dibuat saat database masih kosong. Untuk mengganti data lama dengan data contoh terbaru, kosongkan database (lihat bagian reset di bawah) lalu Redeploy.
 - Email dan password akun contoh tidak bisa diubah, supaya pengunjung lain tetap bisa masuk. Nama dan data lain masih bisa diubah.
 - Alamat contoh (`@example.com`, domain `.test`) tidak pernah dikirimi email. Email lamaran baru untuk perekrut contoh tidak dikirim ke mana pun.
 - Pendaftaran dibatasi 10 kali per 15 menit per alamat IP. Penghitungnya disimpan di memori fungsi, jadi batas ini bersifat kira-kira, bukan jaminan.

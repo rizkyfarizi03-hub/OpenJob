@@ -40,6 +40,15 @@ module.exports = {
         [file.filename, file.buffer],
       );
   },
+  // Menyimpan isi berkas yang sudah ada di memori (dipakai data contoh).
+  async write(db, filename, buffer) {
+    if (inDatabase)
+      await db.query(
+        "INSERT INTO document_files(filename,data) VALUES($1,$2)",
+        [filename, buffer],
+      );
+    else await fs.promises.writeFile(path.join(directory, filename), buffer);
+  },
   async send(res, filename, missing) {
     if (!inDatabase)
       return res.sendFile(path.join(directory, filename), (error) => {
