@@ -132,8 +132,6 @@ npm test
 
 Tes website menggunakan PGlite, port HTTP acak, serta upload sementara, tanpa PostgreSQL/Redis/RabbitMQ/SMTP sungguhan. Mencakup migrasi, autentikasi, role, kepemilikan, privasi PDF, filter, pagination, visibilitas gaji, outbox, penolakan duplikat, tahap seleksi, penarikan, dan logout lintas akun. Tes publisher dan consumer lama tetap dipertahankan.
 
-`tests/integration.cjs` dan collection Postman awal dipertahankan sebagai referensi submission V2 (`npm run test:legacy`). Ekspektasinya belum mengikuti kontrak website: antara lain dokumen publik, pembuatan lowongan oleh akun umum, dan lamaran tanpa CV. Suite legacy tidak menjadi tes penerimaan versi website; tidak ada assertion legacy yang dilonggarkan agar terlihat lulus.
-
 ## Batas versi ini
 
 - Belum dipublikasikan ke hosting. Domain, HTTPS, database produksi, dan SMTP produksi belum dikonfigurasi.

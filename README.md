@@ -109,4 +109,3 @@ npm run test:vercel   # mode Vercel dengan PostgreSQL dan SMTP tiruan
 - [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md): deploy demo publik ke Vercel.
 - [docs/WEBSITE.md](docs/WEBSITE.md): catatan pengembangan website, kontrak API, dan hasil pengujian.
 - [docs/BACKUP-PEMULIHAN.md](docs/BACKUP-PEMULIHAN.md): backup dan uji pemulihan lingkungan QA.
-- [docs/SUBMISSION-V2.md](docs/SUBMISSION-V2.md): dokumentasi submission Dicoding yang asli.
