@@ -76,6 +76,17 @@ Migrasi `1792800000000_website.js`:
 
 Migrasi ini telah diuji pada database sementara; belum diterapkan pada PostgreSQL asli.
 
+## Pemeriksaan lowongan mencurigakan
+
+Setiap lowongan yang dibuat atau diubah judul/deskripsinya diperiksa di belakang layar oleh `openjob_api/src/jobRisk.js`:
+
+1. **Aturan kata kunci bahasa Indonesia** selalu berjalan: permintaan biaya, transfer, deposit, dana komitmen, kirim pulsa, menalangi pembelian, dan selfie dengan KTP dinilai *tinggi*; janji penghasilan tak wajar, proses tanpa seleksi, dan skema ajak teman dinilai *sedang*. Kalimat seperti "tidak dipungut biaya" diabaikan.
+2. **Gemini** dipanggil bila `GEMINI_API_KEY` diisi. Teks lowongan dikirim di dalam tag `<lowongan>` dan instruksi sistem menyatakan isinya data, bukan perintah. Jawaban wajib berupa JSON `{risiko, alasan}` dan divalidasi sebelum dipakai.
+
+Tingkat akhir adalah yang tertinggi dari keduanya, sehingga teks lowongan tidak bisa menurunkan hasil aturan (prompt injection). Bila Gemini gagal atau jawabannya tidak sesuai format, hanya hasil aturan yang disimpan. Hasilnya tersimpan di kolom `risk_level`, `risk_reasons`, `risk_source`, dan `risk_checked_at` pada tabel `jobs`, lalu ditampilkan sebagai peringatan di halaman lowongan dan label "Perlu dicek" di kartu lowongan serta daftar lowongan perekrut. Pengujian tidak pernah memanggil Gemini sungguhan.
+
+Lowongan tidak disembunyikan otomatis; keputusan tetap pada pembaca. Pada tier gratis Gemini, teks yang dikirim dapat dipakai Google untuk meningkatkan layanannya, jadi jangan pakai tier gratis untuk data yang sensitif.
+
 ## Aturan proses dan privasi
 
 - Lamaran baru wajib memakai CV milik pelamar dan lowongan berstatus `open`; satu pelamar hanya dapat mengirim satu lamaran per lowongan.

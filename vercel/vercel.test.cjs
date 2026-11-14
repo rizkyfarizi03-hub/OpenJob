@@ -61,6 +61,7 @@ const ok = (m) => console.log("ok", ++n, m);
   });
   await new Promise((r) => smtp.listen(smtpPort, "127.0.0.1", r));
   const env = {
+    GEMINI_API_KEY: "",
     ...process.env,
     DATABASE_URL:
       "postgres://postgres:postgres@127.0.0.1:" + port + "/postgres",

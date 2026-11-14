@@ -69,6 +69,8 @@ Bila keempat pengaturan `MAIL_` dikosongkan, situs berjalan tanpa mengirim email
 - Akun baru bisa dibuat, tetapi tidak bisa diverifikasi, sehingga tidak bisa melamar atau menerbitkan lowongan. Website menjelaskan hal ini dan menyarankan akun contoh.
 - Lupa password dan kirim ulang verifikasi menampilkan pesan bahwa email belum tersedia.
 
+Pemeriksaan lowongan mencurigakan dengan AI juga opsional: tambahkan `GEMINI_API_KEY` (dari Google AI Studio) dan, bila perlu, `GEMINI_MODEL`. Tanpa key, situs tetap memeriksa lowongan dengan aturan kata kunci.
+
 Email bisa ditambahkan kapan saja: isi keempat pengaturan `MAIL_` dan `MAIL_FROM`, lalu **Redeploy**.
 
 ### 4. Deploy dan coba

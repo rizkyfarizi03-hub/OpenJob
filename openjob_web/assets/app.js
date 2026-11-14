@@ -316,6 +316,28 @@ function ago(v) {
   if (days < 365) return Math.floor(days / 30) + " bulan lalu";
   return "Lebih dari setahun lalu";
 }
+// Peringatan lowongan mencurigakan dari hasil pemeriksaan server.
+function riskNotice(j) {
+  if (j.risk_level !== "tinggi" && j.risk_level !== "sedang") return "";
+  const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
+  return (
+    '<div class="notice risk ' +
+    j.risk_level +
+    '"><strong>' +
+    (j.risk_level === "tinggi"
+      ? "Waspada: lowongan ini menunjukkan tanda penipuan"
+      : "Periksa lagi sebelum melamar") +
+    "</strong>" +
+    (reasons.length
+      ? "<ul>" +
+        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+        "</ul>"
+      : "") +
+    "<small>Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau kirim data pribadi sebelum memastikan lowongan ini resmi.</small></div>"
+  );
+}
+const riskTag = (j) =>
+  j.risk_level === "tinggi" ? '<span class="tag risk">Perlu dicek</span>' : "";
 const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;
 function card(j, i = 0) {
   // Pada bookmark, created_at adalah waktu menyimpan; waktu publikasi ada di job_created_at.
@@ -354,6 +376,7 @@ function card(j, i = 0) {
     link("#/jobs/" + j.id, esc(j.title), "") +
     '</h3><div class="tags">' +
     (posted && isNew(posted) ? '<span class="tag new">Baru</span>' : "") +
+    riskTag(j) +
     '<span class="tag">' +
     esc(label(j.job_type)) +
     '</span><span class="tag">' +
@@ -577,7 +600,9 @@ async function jobDetail(id) {
     ago(j.created_at) +
     " · " +
     date(j.created_at) +
-    '</strong></div></div><div class="divider"></div><h2>Tentang pekerjaan ini</h2><div class="detail-description">' +
+    "</strong></div></div>" +
+    riskNotice(j) +
+    '<div class="divider"></div><h2>Tentang pekerjaan ini</h2><div class="detail-description">' +
     esc(j.description) +
     '</div></article><section class="panel"><h2>Tentang ' +
     esc(j.company_name) +
@@ -1350,6 +1375,7 @@ async function employer(section, params = new URLSearchParams()) {
             esc(x.location_city || label(x.location_type)) +
             "</small></td><td>" +
             status(x.status) +
+            riskTag(x) +
             "</td><td>" +
             x.applicant_count +
             '</td><td><div class="actions"><button class="btn secondary small" data-action="job-form" data-id="' +

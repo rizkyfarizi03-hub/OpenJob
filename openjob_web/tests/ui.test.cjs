@@ -5,6 +5,7 @@ const path = require("path");
 const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
 process.env.OPENJOB_DEMO = "1";
+process.env.GEMINI_API_KEY = "";
 const { createSandbox, seed } = require("../../openjob_api/dev/sandbox.cjs");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {

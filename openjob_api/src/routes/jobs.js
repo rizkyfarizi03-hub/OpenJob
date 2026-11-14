@@ -5,11 +5,13 @@ const pool = require("../database");
 const verify = require("../middlewares/verifyToken");
 const { identity, roles } = require("../middlewares/access");
 const scope = require("../cacheScope");
+const jobRisk = require("../jobRisk");
 const employer = [verify, identity, roles("employer", "admin")];
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 const fields = `j.id,j.owner_id,j.company_id,j.category_id,j.title,j.description,j.job_type,
  j.experience_level,j.location_type,j.location_city,j.is_salary_visible,j.status,j.created_at,
+ j.risk_level,j.risk_reasons,
  CASE WHEN j.is_salary_visible THEN j.salary_min ELSE NULL END AS salary_min,
  CASE WHEN j.is_salary_visible THEN j.salary_max ELSE NULL END AS salary_max,
  c.name AS company_name,c.description AS company_description,c.logo_updated_at AS company_logo_updated_at,cat.name AS category_name`;
@@ -223,6 +225,9 @@ async function save(req, res, next) {
       db.release();
       db = undefined;
       await scope.jobChanged(req.params.id, req.userId);
+      // Isi berubah, jadi lowongan diperiksa ulang di belakang layar.
+      if ("title" in value || "description" in value)
+        jobRisk.schedule(req.params.id);
       res.json({ status: "success", message: "Lowongan diperbarui" });
     } else {
       const id = randomUUID(),
@@ -237,6 +242,7 @@ async function save(req, res, next) {
         Object.values(data),
       );
       await db.query("COMMIT");
+      jobRisk.schedule(id);
       res.status(201).json({ status: "success", data: { id } });
     }
   } catch (e) {

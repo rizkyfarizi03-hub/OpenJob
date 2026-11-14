@@ -605,6 +605,32 @@ header {
   background: #eaf4e5;
   color: #47753c;
 }
+.tag.risk {
+  background: #fbe9e4;
+  color: #9c3b22;
+}
+/* Peringatan lowongan mencurigakan di halaman detail. */
+.notice.risk {
+  margin: 18px 0 0;
+}
+.notice.risk.tinggi {
+  background: #fbe9e4;
+  border-color: #efc2b5;
+  color: #7a2d18;
+}
+.notice.risk.sedang {
+  background: #fff7e3;
+  border-color: #efdcaa;
+  color: #6a5210;
+}
+.notice.risk ul {
+  margin: 6px 0 8px;
+  padding-left: 20px;
+}
+.notice.risk small {
+  display: block;
+  opacity: 0.85;
+}
 .tag.new {
   background: var(--lime);
   color: var(--dark);

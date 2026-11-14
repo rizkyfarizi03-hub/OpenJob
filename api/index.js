@@ -51,6 +51,8 @@ try {
 }
 const waitUntil = functions.waitUntil || ((promise) => promise);
 if (functions.attachDatabasePool) functions.attachDatabasePool(pool);
+// Pemeriksaan lowongan mencurigakan berjalan setelah respons dikirim.
+require("../openjob_api/src/jobRisk").useDefer(waitUntil);
 
 // Vercel menulis ulang X-Forwarded-For dengan IP pengunjung, jadi pembatasan
 // percobaan login dan pendaftaran tetap dihitung per pengunjung.

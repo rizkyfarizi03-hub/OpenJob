@@ -5,6 +5,9 @@ const os = require("os");
 const { PGlite } = require("@electric-sql/pglite");
 const { runner } = require("node-pg-migrate");
 const { randomBytes } = require("crypto");
+// Pengujian tidak pernah memanggil Gemini sungguhan, walau GEMINI_API_KEY ada di .env.
+// Nilai kosong mencegah dotenv mengisinya. Demo lokal tetap memakai key dari .env.
+if (process.env.NODE_TEST_CONTEXT) process.env.GEMINI_API_KEY = "";
 async function createSandbox() {
   const pg = new PGlite();
   await pg.waitReady;
