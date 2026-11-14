@@ -53,7 +53,9 @@ router.post(
 router.get("/", async (req, res, next) => {
   try {
     const result = await pool.query(
-      "SELECT id, name, created_at, updated_at FROM categories ORDER BY created_at DESC",
+      `SELECT c.id, c.name, c.created_at, c.updated_at,
+         (SELECT COUNT(*)::int FROM jobs j WHERE j.category_id=c.id AND j.status='open') AS open_jobs
+       FROM categories c ORDER BY c.name`,
     );
 
     return res.status(200).json({

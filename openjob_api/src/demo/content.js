@@ -748,7 +748,7 @@ const roles = {
   },
   "video-editor": {
     title: "Video Editor",
-    category: "category-design",
+    category: "category-media",
     levels: ["entry", "junior", "mid"],
     salary: [5, 8],
     places: ["on-site", "hybrid"],
@@ -794,7 +794,7 @@ const roles = {
   },
   "content-writer": {
     title: "Content Writer",
-    category: "category-marketing",
+    category: "category-media",
     levels: ["entry", "junior", "mid"],
     salary: [5, 7.5],
     places: ["remote", "hybrid"],
@@ -887,7 +887,7 @@ const roles = {
   },
   "business-development": {
     title: "Business Development",
-    category: "category-business",
+    category: "category-sales",
     levels: ["junior", "mid", "senior"],
     salary: [7, 10],
     places: ["on-site", "hybrid"],
@@ -952,7 +952,7 @@ const roles = {
   },
   "hr-generalist": {
     title: "HR Generalist",
-    category: "category-business",
+    category: "category-hr",
     levels: ["junior", "mid"],
     salary: [6, 9],
     places: ["on-site", "hybrid"],
@@ -973,7 +973,7 @@ const roles = {
   },
   "admin-operasional": {
     title: "Staf Admin Operasional",
-    category: "category-business",
+    category: "category-admin",
     levels: ["entry", "junior"],
     salary: [4.5, 6],
     places: ["on-site"],
@@ -997,7 +997,7 @@ const roles = {
   },
   "supply-chain": {
     title: "Supply Chain Staff",
-    category: "category-business",
+    category: "category-logistics",
     levels: ["entry", "junior", "mid"],
     salary: [5.5, 8],
     places: ["on-site"],
@@ -1018,7 +1018,7 @@ const roles = {
   },
   "store-crew": {
     title: "Store Crew",
-    category: "category-customer",
+    category: "category-retail",
     levels: ["entry"],
     salary: [4, 5],
     places: ["on-site"],

@@ -470,7 +470,9 @@ async function home() {
     'Pantau proses lamaran</span></div></div><div class="container"><section class="section"><div class="section-head"><div><div class="eyebrow">TEMUKAN BIDANG ANDA</div><h2>Banyak jalan untuk bertumbuh.</h2></div>' +
     link("#/jobs", "Semua lowongan " + icon("arrow"), "text-link") +
     '</div><div class="categories">' +
-    state.categories
+    // Enam bidang dengan lowongan terbuka terbanyak; semua bidang ada di filter pencarian.
+    [...state.categories]
+      .sort((a, b) => (b.open_jobs || 0) - (a.open_jobs || 0))
       .slice(0, 6)
       .map(
         (c, i) =>
