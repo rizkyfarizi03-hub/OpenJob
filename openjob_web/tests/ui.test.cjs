@@ -203,7 +203,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   assert.equal($("#dialog").hasAttribute("open"), false);
   assert.equal(text("#main h1"), "Pasang lowongan");
-  assert.equal($("#company_id").selectedOptions[0].textContent, "PT Uji");
+  assert.equal($("#company_name").value, "PT Uji");
   assert.equal(text("#job-preview h3"), "Judul posisi");
   assert.ok($("#job-preview").hasAttribute("inert"));
   ok("company form continues to job form");
@@ -271,6 +271,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.equal(text("#main h1"), "Edit lowongan");
   assert.equal($("#salary_min").value, "5.000.000");
   assert.equal(text("#job-preview h3"), "Konten Kreator");
+  // Nama perusahaan yang belum ada diketik: profilnya dibuat saat disimpan.
+  fill("#company_name", "CV Baru Jaya");
+  assert.ok(text("#job-preview").includes("CV Baru Jaya"));
+  $("[data-form=job]").requestSubmit();
+  await until(
+    () => w.location.hash === "#/employer/jobs" && $("table") && !$(".loading"),
+    "job saved with typed company",
+  );
+  const moved = await sb.pool.query(
+    "SELECT c.name, c.location FROM jobs j JOIN companies c ON c.id=j.company_id WHERE j.title='Konten Kreator'",
+  );
+  assert.deepEqual(moved.rows[0], {
+    name: "CV Baru Jaya",
+    location: "Indonesia",
+  });
   await go("#/employer/jobs/tidak-ada/edit");
   assert.ok(text("#main").includes("Lowongan tidak ditemukan"));
   ok("edit form pre-fills formatted salary");

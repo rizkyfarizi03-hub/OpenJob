@@ -1666,16 +1666,28 @@ async function openJobForm(id) {
 const money = (v) => (v == null || v === "" ? "" : currency(v));
 // Kartu pratinjau memakai tampilan yang sama dengan hasil pencarian.
 function jobPreview(j) {
-  const company = state.companies.find((c) => c.id === j.company_id) || {};
+  const company =
+    state.companies.find((c) => c.id === j.company_id) ||
+    findCompany(j.company_name) ||
+    {};
   return card({
     ...j,
     id: "pratinjau",
     title: j.title || "Judul posisi",
-    company_name: company.name || "Perusahaan",
+    company_name: company.name || j.company_name || "Perusahaan",
     company_logo_updated_at: company.logo_updated_at,
     created_at: new Date().toISOString(),
   });
 }
+// Perusahaan milik perekrut yang namanya sama (tanpa membedakan huruf besar/kecil).
+const findCompany = (name) => {
+  const wanted = String(name || "")
+    .trim()
+    .toLowerCase();
+  return wanted
+    ? state.companies.find((c) => c.name.trim().toLowerCase() === wanted)
+    : undefined;
+};
 function readJobForm(form) {
   const data = Object.fromEntries(new FormData(form));
   for (const k of ["salary_min", "salary_max"]) {
@@ -1705,16 +1717,6 @@ async function jobPage(id) {
       "employer/jobs",
       true,
     );
-  if (!id && !state.companies.length)
-    return workspace(
-      empty(
-        "Buat profil perusahaan dulu",
-        "Lowongan dipasang atas nama perusahaan Anda.",
-        '<button class="btn" data-action="job-form">Buat Profil Perusahaan</button>',
-      ),
-      "employer/jobs",
-      true,
-    );
   const initial = {
     job_type: "full-time",
     experience_level: "junior",
@@ -1722,6 +1724,8 @@ async function jobPage(id) {
     company_id: state.companies[0]?.id,
     ...j,
   };
+  initial.company_name =
+    state.companies.find((c) => c.id === initial.company_id)?.name || "";
   return workspace(
     heading(
       id ? "Edit lowongan" : "Pasang lowongan",
@@ -1751,12 +1755,16 @@ function jobForm(id, j) {
       'required maxlength="255"',
     ) +
     "</div>" +
-    select(
-      "company_id",
-      "Perusahaan",
-      state.companies.map((c) => [c.id, c.name]),
-      j.company_id || state.companies[0]?.id,
-    ) +
+    // Nama perusahaan bisa diketik. Bila belum ada, profilnya dibuat saat lowongan disimpan.
+    '<div class="field">' +
+    '<label for="company_name">Perusahaan</label>' +
+    '<input id="company_name" name="company_name" list="company-list" required maxlength="255" autocomplete="off" placeholder="Ketik nama perusahaan" value="' +
+    esc(j.company_name || "") +
+    '"><datalist id="company-list">' +
+    state.companies
+      .map((c) => '<option value="' + esc(c.name) + '"></option>')
+      .join("") +
+    '</datalist><small class="muted">Pilih dari daftar atau ketik nama baru. Profil perusahaan baru dibuat otomatis dan bisa dilengkapi nanti.</small></div>' +
     select(
       "category_id",
       "Kategori",
@@ -2199,6 +2207,19 @@ document.addEventListener("submit", async (event) => {
         throw Error(
           "Gaji maksimum harus lebih besar dari atau sama dengan minimum",
         );
+      const companyName = String(data.company_name || "").trim();
+      if (!companyName) throw Error("Isi nama perusahaan");
+      let company = findCompany(companyName);
+      if (!company) {
+        const created = await send("/companies", "POST", {
+          name: companyName,
+          location: data.location_city || "Indonesia",
+        });
+        company = { id: created.id, name: companyName };
+        state.companies.push(company);
+      }
+      data.company_id = company.id;
+      delete data.company_name;
       for (const k of [
         "company_id",
         "category_id",
