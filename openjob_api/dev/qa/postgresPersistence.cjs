@@ -43,7 +43,7 @@ const assert = require("node:assert/strict");
         for (const root of ["qa-postgres-files", ".qa-postgres"]) {
           const file = path.resolve(
             __dirname,
-            "..",
+            "../..",
             root,
             schema,
             "documents",
@@ -68,7 +68,10 @@ const assert = require("node:assert/strict");
   } finally {
     await client.end();
   }
-  const manifest = path.resolve(__dirname, "../.qa-postgres/persistence.json");
+  const manifest = path.resolve(
+    __dirname,
+    "../../.qa-postgres/persistence.json",
+  );
   if (process.argv[2] === "--record") {
     await fs.writeFile(manifest, JSON.stringify(result));
     console.log(

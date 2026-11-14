@@ -10,7 +10,7 @@ const { config, migrate, setup } = require("./postgresQa.cjs");
 const base = "http://127.0.0.1:3102",
   tag = randomBytes(8).toString("hex"),
   schema = "start_" + tag;
-const directory = path.resolve(__dirname, "../qa-postgres-files", schema);
+const directory = path.resolve(__dirname, "../../qa-postgres-files", schema);
 const children = new Set();
 let db, broker;
 function start(file, env) {
@@ -116,14 +116,17 @@ async function smoke(env, check = false) {
   };
   // NODE_OPTIONS could preload a mock; this test deliberately uses clean Node entrypoints.
   delete env.NODE_OPTIONS;
-  const apiPath = path.resolve(__dirname, "../src/server.js"),
+  const apiPath = path.resolve(__dirname, "../../src/server.js"),
     consumerPath = path.resolve(
       __dirname,
-      "../../openjob_consumer/src/consumer.js",
+      "../../../openjob_consumer/src/consumer.js",
     );
-  assert.equal(require("../package.json").scripts.start, "node src/server.js");
   assert.equal(
-    require("../../openjob_consumer/package.json").scripts.start,
+    require("../../package.json").scripts.start,
+    "node src/server.js",
+  );
+  assert.equal(
+    require("../../../openjob_consumer/package.json").scripts.start,
     "node src/consumer.js",
   );
   let api = start(apiPath, env),
@@ -153,7 +156,7 @@ async function smoke(env, check = false) {
   // Password recovery must also work using the independent consumer, not the demo mail helper.
   const manifest = JSON.parse(
     await fs.readFile(
-      path.resolve(__dirname, "../.qa-postgres/normal-start-smoke.json"),
+      path.resolve(__dirname, "../../.qa-postgres/normal-start-smoke.json"),
       "utf8",
     ),
   );

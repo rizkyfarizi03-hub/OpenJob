@@ -1,9 +1,9 @@
 const path = require("node:path");
 const { createRequire } = require("node:module");
-const load = require("../tests/loadWithMocks.cjs");
+const load = require("../../tests/loadWithMocks.cjs");
 module.exports = (sandbox) => {
   const consumerRequire = createRequire(
-    path.resolve(__dirname, "../../openjob_consumer/package.json"),
+    path.resolve(__dirname, "../../../openjob_consumer/package.json"),
   );
   const mailer = consumerRequire("nodemailer").createTransport({
     host: "127.0.0.1",

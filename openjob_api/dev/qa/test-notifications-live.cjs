@@ -5,10 +5,10 @@ const { randomUUID } = require("node:crypto");
 const { createRequire } = require("node:module");
 const path = require("node:path");
 const amqp = require("amqplib");
-const { createSandbox, seed } = require("./sandbox.cjs");
-const load = require("../tests/loadWithMocks.cjs");
+const { createSandbox, seed } = require("../sandbox.cjs");
+const load = require("../../tests/loadWithMocks.cjs");
 const consumerRequire = createRequire(
-  path.resolve(__dirname, "../../openjob_consumer/package.json"),
+  path.resolve(__dirname, "../../../openjob_consumer/package.json"),
 );
 const nodemailer = consumerRequire("nodemailer");
 async function waitFor(check, label) {
@@ -263,7 +263,7 @@ async function waitFor(check, label) {
     alwaysFail = false;
     process.env.OPENJOB_DEMO = "0";
     server = await new Promise((resolve) => {
-      const s = require("../src/server").listen(0, "127.0.0.1", () =>
+      const s = require("../../src/server").listen(0, "127.0.0.1", () =>
         resolve(s),
       );
     });

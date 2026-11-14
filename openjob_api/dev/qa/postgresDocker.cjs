@@ -3,7 +3,7 @@ const path = require("node:path");
 const { randomBytes } = require("node:crypto");
 const { spawn } = require("node:child_process");
 (async () => {
-  const directory = path.resolve(__dirname, "../.qa-postgres");
+  const directory = path.resolve(__dirname, "../../.qa-postgres");
   await fs.mkdir(directory, { recursive: true });
   try {
     await fs.writeFile(
@@ -21,7 +21,7 @@ const { spawn } = require("node:child_process");
       "-p",
       "openjob-qa",
       "-f",
-      path.resolve(__dirname, "../../infra/docker/compose.qa.yml"),
+      path.resolve(__dirname, "../../../infra/docker/compose.qa.yml"),
       "up",
       "-d",
       "--wait",

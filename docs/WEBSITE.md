@@ -235,7 +235,7 @@ Pemeriksaan browser tahap 2 menunggu izin computer use. Skenario: upload PDF val
 
 ## Perbaikan dashboard tidak terbuka di port 3100 — 27 Oktober 2026
 
-Diagnosis dilakukan pada server nyata yang sedang melayani 3100: GET /api/applications mengembalikan hanya applications, tanpa pagination dan summary. Proses demo tersebut memuat versi backend lama sementara file frontend sudah diperbarui. Proses dev/preview.cjs yang terverifikasi dihentikan dan demo dijalankan ulang dari checkout ini di port yang sama.
+Diagnosis dilakukan pada server nyata yang sedang melayani 3100: GET /api/applications mengembalikan hanya applications, tanpa pagination dan summary. Proses demo tersebut memuat versi backend lama sementara file frontend sudah diperbarui. Proses dev/demo/preview.cjs yang terverifikasi dihentikan dan demo dijalankan ulang dari checkout ini di port yang sama.
 
 - Dashboard perekrut kini memeriksa ketersediaan kontrak summary/pagination sebelum merender. Respons versi lama menampilkan petunjuk restart yang jelas, bukan TypeError “reading total”.
 - HTML memakai Cache-Control: no-store; aset memakai no-cache agar browser memvalidasi ulang hasil edit.
@@ -315,11 +315,11 @@ Uji persistensi mencatat sidik seluruh baris akun/perusahaan/lowongan/dokumen/la
 
 ```powershell
 # Dari openjob_api
-node dev/postgresPersistence.cjs --record
+node dev/qa/postgresPersistence.cjs --record
 # Dari folder utama
 docker compose -p openjob-qa -f infra/docker/compose.qa.yml restart postgres-qa
 # Kembali ke openjob_api setelah PostgreSQL siap
-node dev/postgresPersistence.cjs --check
+node dev/qa/postgresPersistence.cjs --check
 ```
 
 ## Website pengujian dengan data persisten — port 3101
@@ -334,7 +334,7 @@ Akun awal: `pelamar@example.com` dan `perekrut@example.com`, password keduanya `
 
 Data tetap ada setelah restart aplikasi maupun container PostgreSQL selama volume dipertahankan. File CV website disimpan di `openjob_api/qa-postgres-files/web_qa/documents`; secret sesi/link disimpan di `openjob_api/.qa-postgres/web-secrets.json`. Kedua lokasi diabaikan Git. Pertahankan keduanya bersama database saat memindahkan lingkungan pengujian; jangan membagikan secret. Ctrl+C menghentikan website; menjalankan launcher lagi memakai data yang sama.
 
-Validasi: `node dev/test-postgres-web.cjs` menguji website 3101 lewat HTTP dengan dua akun buatan, verifikasi dari email Mailpit, perusahaan, lowongan, unggah CV, lamaran, status reviewing, dan email status. Sesudah restart aplikasi, `node dev/test-postgres-web.cjs --check` membuktikan login ulang, status lamaran, dan unduhan PDF tetap berhasil. Browser juga membuktikan perubahan nama profil contoh tetap tersimpan setelah restart tanpa error konsol. Pengujian ini belum merupakan deployment publik atau pemindahan data produksi.
+Validasi: `node dev/qa/test-postgres-web.cjs` menguji website 3101 lewat HTTP dengan dua akun buatan, verifikasi dari email Mailpit, perusahaan, lowongan, unggah CV, lamaran, status reviewing, dan email status. Sesudah restart aplikasi, `node dev/qa/test-postgres-web.cjs --check` membuktikan login ulang, status lamaran, dan unduhan PDF tetap berhasil. Browser juga membuktikan perubahan nama profil contoh tetap tersimpan setelah restart tanpa error konsol. Pengujian ini belum merupakan deployment publik atau pemindahan data produksi.
 
 ## Cache Redis — 11 November 2026
 

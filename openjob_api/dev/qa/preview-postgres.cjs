@@ -6,7 +6,7 @@ const { createRequire } = require("node:module");
 const { Pool, Client } = require("pg");
 const { config, migrate, setup } = require("./postgresQa.cjs");
 const consumerRequire = createRequire(
-  path.resolve(__dirname, "../../openjob_consumer/package.json"),
+  path.resolve(__dirname, "../../../openjob_consumer/package.json"),
 );
 const schema = "web_qa",
   schemaMarker = "OpenJob persistent website QA";
@@ -57,7 +57,7 @@ async function stop(code = 0) {
   }
   const secretPath = path.resolve(
     __dirname,
-    "../.qa-postgres/web-secrets.json",
+    "../../.qa-postgres/web-secrets.json",
   );
   const keys = ["ACCESS_TOKEN_KEY", "REFRESH_TOKEN_KEY", "PASSWORD_RESET_KEY"];
   try {
@@ -92,12 +92,12 @@ async function stop(code = 0) {
     MAIL_FROM: "openjob-qa@example.test",
     OPENJOB_UPLOAD_DIRECTORY: path.resolve(
       __dirname,
-      "../qa-postgres-files/web_qa/documents",
+      "../../qa-postgres-files/web_qa/documents",
     ),
   });
   await fs.mkdir(process.env.OPENJOB_UPLOAD_DIRECTORY, { recursive: true });
   pool = new Pool({ ...config(), options: "-c search_path=" + schema });
-  require.cache[require.resolve("../src/database")] = { exports: pool };
+  require.cache[require.resolve("../../src/database")] = { exports: pool };
   require.cache[consumerRequire.resolve("./src/database")] = { exports: pool };
   const client = await pool.connect();
   try {
@@ -106,7 +106,7 @@ async function stop(code = 0) {
       "SELECT pg_advisory_xact_lock(hashtext('openjob_web_qa_seed'))",
     );
     const count = await client.query("SELECT count(*)::int AS n FROM users");
-    if (count.rows[0].n === 0) await require("./sandbox.cjs").seed(client);
+    if (count.rows[0].n === 0) await require("../sandbox.cjs").seed(client);
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK");
@@ -119,7 +119,7 @@ async function stop(code = 0) {
   redis.on("error", (e) => console.error("QA Redis:", e.code || e.name));
   await redis.connect();
   const cachePrefix = "openjob:qa:web_qa:v1:";
-  require.cache[require.resolve("../src/cache")] = {
+  require.cache[require.resolve("../../src/cache")] = {
     exports: {
       get: async (k) => {
         const v = await redis.get(cachePrefix + k);
@@ -132,7 +132,7 @@ async function stop(code = 0) {
       },
     },
   };
-  const rabbit = require("../src/rabbit");
+  const rabbit = require("../../src/rabbit");
   for (const key of ["QUEUE", "STATUS_QUEUE", "RESET_QUEUE", "VERIFY_QUEUE"])
     rabbit[key] = "openjob.qa.web_qa." + rabbit[key];
   const connect = rabbit.connect;
@@ -157,13 +157,13 @@ async function stop(code = 0) {
   } finally {
     smtp.close();
   }
-  const app = require("../src/server");
+  const app = require("../../src/server");
   server = await new Promise((resolve, reject) => {
     const s = app.listen(3101, "127.0.0.1", () => resolve(s));
     s.once("error", reject);
   });
-  cleanupTimer = require("../src/documentCleanup").start();
-  require("../src/publisher")
+  cleanupTimer = require("../../src/documentCleanup").start();
+  require("../../src/publisher")
     .start()
     .catch(() => stop(1));
   consumerRequire("./src/consumer")

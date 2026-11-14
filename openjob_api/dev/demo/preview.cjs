@@ -1,9 +1,9 @@
-const { createSandbox, seed } = require("./sandbox.cjs");
+const { createSandbox, seed } = require("../sandbox.cjs");
 (async () => {
   process.env.OPENJOB_DEMO = "1";
   const sandbox = await createSandbox();
   await seed(sandbox.pool);
-  const app = require("../src/server");
+  const app = require("../../src/server");
   const port = Number(process.env.DEMO_PORT || 3100);
   process.env.WEB_BASE_URL = "http://127.0.0.1:" + port;
   let stopMail;

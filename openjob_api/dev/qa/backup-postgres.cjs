@@ -11,7 +11,7 @@ const { Client } = require("pg");
 const { config } = require("./postgresQa.cjs");
 const container = "openjob-qa-postgres-qa-1",
   schema = "web_qa";
-const apiRoot = path.resolve(__dirname, "..");
+const apiRoot = path.resolve(__dirname, "../..");
 const quote = (name) => '"' + name.replaceAll('"', '""') + '"';
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 async function docker(args, { input, output } = {}) {

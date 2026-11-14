@@ -83,8 +83,8 @@ async function account(tag, role) {
   const manifest = path.resolve(
     __dirname,
     base.endsWith(":3101")
-      ? "../.qa-postgres/web-smoke.json"
-      : "../.qa-postgres/normal-start-smoke.json",
+      ? "../../.qa-postgres/web-smoke.json"
+      : "../../.qa-postgres/normal-start-smoke.json",
   );
   if (process.argv[2] === "--check") {
     const saved = JSON.parse(await fs.readFile(manifest, "utf8"));

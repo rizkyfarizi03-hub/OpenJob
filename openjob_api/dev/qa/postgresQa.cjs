@@ -8,7 +8,7 @@ const database = "openjob_qa_20261031";
 const marker = "OpenJob isolated local QA 20261031";
 function config() {
   const contents = require("node:fs").readFileSync(
-    path.resolve(__dirname, "../.qa-postgres/docker.env"),
+    path.resolve(__dirname, "../../.qa-postgres/docker.env"),
     "utf8",
   );
   const password = contents.match(/^POSTGRES_PASSWORD=([a-f0-9]{64})\s*$/)?.[1];
@@ -24,7 +24,7 @@ function config() {
 async function migrate(client, schema = "public") {
   await runner({
     dbClient: client,
-    dir: path.resolve(__dirname, "../migrations"),
+    dir: path.resolve(__dirname, "../../migrations"),
     direction: "up",
     schema,
     migrationsSchema: schema,
@@ -84,7 +84,7 @@ async function createSandbox() {
   // Express does not serve files inside dot-directories by default.
   const uploadDirectory = path.resolve(
     __dirname,
-    "../qa-postgres-files",
+    "../../qa-postgres-files",
     schema,
     "documents",
   );
@@ -103,9 +103,9 @@ async function createSandbox() {
     connect: pgPool.connect.bind(pgPool),
     end: pgPool.end.bind(pgPool),
   };
-  require.cache[require.resolve("../src/database")] = { exports: pool };
+  require.cache[require.resolve("../../src/database")] = { exports: pool };
   const cache = new Map();
-  require.cache[require.resolve("../src/cache")] = {
+  require.cache[require.resolve("../../src/cache")] = {
     exports: {
       get: async (k) => (cache.has(k) ? JSON.parse(cache.get(k)) : null),
       set: async (k, v) => cache.set(k, JSON.stringify(v)),
@@ -141,4 +141,4 @@ if (require.main === module)
     console.error("POSTGRES_QA_FAILED", e.code || e.message);
     process.exitCode = 1;
   });
-else require("./sandbox.cjs").createSandbox = createSandbox;
+else require("../sandbox.cjs").createSandbox = createSandbox;

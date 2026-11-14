@@ -42,7 +42,7 @@ Consumer tidak dijalankan untuk salinan restore, sehingga riwayat email tidak di
 Tidak perlu website sumber menyala atau membuat backup baru. PostgreSQL Docker QA dan RabbitMQ lokal perlu tersedia. Gunakan ID folder yang dicetak saat backup, bukan path file:
 
 ```powershell
-node dev/backup-postgres.cjs --restore ID_BACKUP
+node dev/qa/backup-postgres.cjs --restore ID_BACKUP
 ```
 
 Setiap pemulihan membuat database baru. Proses memeriksa checksum dump, PDF, dan kunci sebelum membuat database tujuan. Tidak memakai `--clean`, tidak menghapus database, dan tidak menimpa sumber.

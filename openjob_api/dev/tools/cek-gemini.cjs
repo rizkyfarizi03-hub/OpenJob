@@ -1,4 +1,4 @@
-// Cek koneksi ke Gemini tanpa menampilkan API key: node dev/cek-gemini.cjs
+// Cek koneksi ke Gemini tanpa menampilkan API key: node dev/tools/cek-gemini.cjs
 require("dotenv").config();
 const dns = require("dns").promises;
 const key = process.env.GEMINI_API_KEY;
