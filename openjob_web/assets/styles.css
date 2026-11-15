@@ -617,6 +617,27 @@ header {
   background: #e3f3e6;
   color: #2f6b3f;
 }
+/* Website dan email resmi perusahaan. */
+.company-contact {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  font-size: 14px;
+}
+.company-contact div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.company-contact dt {
+  min-width: 110px;
+  color: var(--muted);
+}
+.company-contact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 /* Penjelasan hasil pemeriksaan di dasbor perekrut. */
 .risk-legend ul {
   list-style: none;

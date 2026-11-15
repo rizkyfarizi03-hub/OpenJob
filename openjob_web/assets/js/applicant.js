@@ -3,7 +3,12 @@
 async function account(section, params = new URLSearchParams()) {
   if (section === "account/profile")
     return workspace(
-      heading("Profil saya", "Kelola informasi akun Anda.") +
+      heading(
+        "Profil Saya",
+        state.user.role === "user"
+          ? "Kelola informasi akun Anda."
+          : "Informasi orang yang mengelola akun ini. Identitas perusahaan diatur di Profil Perusahaan.",
+      ) +
         '<section class="panel"><h2>Informasi pribadi</h2><form data-form="profile"><div class="form-grid">' +
         field(
           "name",

@@ -1,5 +1,32 @@
 "use strict";
 // Daftar dan profil publik perusahaan.
+// Website dan email resmi perusahaan, dengan tanda bila emailnya sudah diverifikasi.
+function companyContact(c, owner = false) {
+  const site = c.website
+    ? '<a href="' +
+      esc(c.website) +
+      '" target="_blank" rel="noopener noreferrer nofollow">' +
+      esc(c.website.replace(/^https?:\/\//, "")) +
+      "</a>"
+    : owner
+      ? '<span class="muted">Belum diisi</span>'
+      : "";
+  const mail = c.email
+    ? esc(c.email) +
+      (c.email_verified_at
+        ? ' <span class="tag safe">Terverifikasi</span>'
+        : ' <span class="tag">Belum diverifikasi</span>')
+    : owner
+      ? '<span class="muted">Belum diisi</span>'
+      : "";
+  if (!site && !mail) return "";
+  return (
+    '<dl class="company-contact">' +
+    (site ? "<div><dt>Website resmi</dt><dd>" + site + "</dd></div>" : "") +
+    (mail ? "<div><dt>Email resmi</dt><dd>" + mail + "</dd></div>" : "") +
+    "</dl>"
+  );
+}
 async function companies(id, params = new URLSearchParams()) {
   if (id) {
     const q = new URLSearchParams({
@@ -32,7 +59,9 @@ async function companies(id, params = new URLSearchParams()) {
       heading(c.name, c.location, "KENALI PERUSAHAAN") +
       '<section class="panel"><h2>Tentang perusahaan</h2><p class="detail-description">' +
       esc(c.description || "Belum ada deskripsi perusahaan.") +
-      '</p></section><div class="section-head"><h2>Lowongan aktif</h2></div><div class="job-grid">' +
+      "</p>" +
+      companyContact(c) +
+      '</section><div class="section-head"><h2>Lowongan aktif</h2></div><div class="job-grid">' +
       (d.jobs.length
         ? d.jobs.map(card).join("")
         : empty(

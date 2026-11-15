@@ -14,11 +14,13 @@ const fields = `j.id,j.owner_id,j.company_id,j.category_id,j.title,j.description
  j.risk_level,j.risk_reasons,j.risk_source,j.openings,
  CASE WHEN j.is_salary_visible THEN j.salary_min ELSE NULL END AS salary_min,
  CASE WHEN j.is_salary_visible THEN j.salary_max ELSE NULL END AS salary_max,
- c.name AS company_name,c.description AS company_description,c.logo_updated_at AS company_logo_updated_at,cat.name AS category_name`;
+ c.name AS company_name,c.description AS company_description,c.logo_updated_at AS company_logo_updated_at,
+ c.website AS company_website,c.email AS company_email,c.email_verified_at AS company_email_verified_at,cat.name AS category_name`;
 const from =
   "FROM jobs j JOIN companies c ON c.id=j.company_id JOIN categories cat ON cat.id=j.category_id";
 const schema = Joi.object({
-  company_id: Joi.string().required(),
+  // Opsional: lowongan otomatis memakai perusahaan milik akun perekrut.
+  company_id: Joi.string(),
   category_id: Joi.string().required(),
   title: Joi.string().trim().max(255).required(),
   description: Joi.string().max(20000).required(),
@@ -39,7 +41,6 @@ const schema = Joi.object({
 const update = schema
   .fork(
     [
-      "company_id",
       "category_id",
       "title",
       "description",
@@ -183,6 +184,17 @@ async function save(req, res, next) {
           "Lowongan tidak ditemukan atau bukan milik Anda",
         );
       current = rows[0];
+    }
+    if (!editing && !value.company_id) {
+      const own = await db.query("SELECT id FROM companies WHERE owner_id=$1", [
+        req.userId,
+      ]);
+      if (!own.rowCount)
+        return await abort(
+          400,
+          "Lengkapi profil perusahaan sebelum memasang lowongan.",
+        );
+      value.company_id = own.rows[0].id;
     }
     const merged = { ...current, ...value };
     const publishing =

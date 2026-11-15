@@ -50,12 +50,9 @@ async function employer(section, params = new URLSearchParams()) {
   if (section === "employer/company")
     return workspace(
       heading(
-        "Perusahaan Saya",
-        "Perkenalkan perusahaan dan kelola profilnya.",
+        "Profil Perusahaan",
+        "Identitas perusahaan yang tampil di setiap lowongan Anda: nama, logo, deskripsi, website, dan email resmi.",
       ) +
-        '<div class="section-head end"><button class="btn" data-action="company-form">' +
-        icon("plus") +
-        "Tambah Perusahaan</button></div>" +
         (c.companies.length
           ? c.companies
               .map(
@@ -85,8 +82,9 @@ async function employer(section, params = new URLSearchParams()) {
                       '">Hapus Logo</button>'
                     : "") +
                   '<small class="muted">PNG, JPG, atau WebP. Maksimal 512 KB.</small></div><p class="detail-description">' +
-                  esc(x.description) +
+                  esc(x.description || "Belum ada deskripsi perusahaan.") +
                   "</p>" +
+                  companyContact(x, true) +
                   link(
                     "#/companies/" + x.id,
                     "Lihat profil publik " + icon("arrow"),
@@ -96,11 +94,11 @@ async function employer(section, params = new URLSearchParams()) {
               )
               .join("")
           : empty(
-              "Belum ada perusahaan",
-              "Buat profil perusahaan sebelum memasang lowongan.",
+              "Profil perusahaan belum dibuat",
+              "Satu akun perekrut mengelola satu perusahaan. Buat profilnya sebelum memasang lowongan.",
               '<button class="btn" data-action="company-form">' +
                 icon("plus") +
-                "Tambah Perusahaan</button>",
+                "Buat Profil Perusahaan</button>",
             )),
       section,
       true,

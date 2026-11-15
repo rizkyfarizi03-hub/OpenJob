@@ -19,12 +19,15 @@ const original = [
   ["studio-ruang", "brand-designer", "mid"],
   ["orbit-labs", "software-engineer", "mid"],
 ];
-const ownedByDemo = new Set([
+// Empat perusahaan awal hanya memuat sembilan lowongan awal di atas.
+const originalCompanies = new Set([
   "studio-ruang",
   "nusa-digital",
   "akar-karya",
   "orbit-labs",
 ]);
+// Satu akun hanya mengelola satu perusahaan; akun contoh perekrut memegang Orbit Labs.
+const ownedByDemo = new Set(["orbit-labs"]);
 
 function cvFor(rng, [name, city, roleKey]) {
   const role = roles[roleKey];
@@ -117,6 +120,10 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
         owner_id: owner,
         created_at: createdAt,
         logo_updated_at: logo ? createdAt : null,
+        // Perusahaan contoh berlogo punya situs dan email resmi terverifikasi (domain fiktif).
+        website: logo ? "https://" + id + ".example" : null,
+        email: logo ? "karier@" + id + ".example" : null,
+        email_verified_at: logo ? createdAt : null,
       });
       if (logo)
         logoRows.push({
@@ -138,11 +145,11 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       ...job,
       id: "demo-job-" + (i + 1),
       is_salary_visible: true,
-      owner_id: "demo-employer",
+      owner_id: company.get(companyId).owner,
     });
   });
   for (const c of company.values()) {
-    if (ownedByDemo.has(c.id)) continue;
+    if (originalCompanies.has(c.id)) continue;
     for (const roleKey of rng.sample(c.roleKeys, rng.int(2, 5))) {
       // Lebih banyak lowongan baru daripada lama, seperti situs lowongan sungguhan.
       const age = rng.next() ** 1.7 * 42 * B.DAY + rng.int(1, 20) * B.HOUR;
@@ -256,6 +263,9 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       "owner_id",
       "created_at",
       "logo_updated_at",
+      "website",
+      "email",
+      "email_verified_at",
     ],
     companyRows,
   );

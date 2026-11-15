@@ -31,7 +31,20 @@ const schema = Joi.object({
   name: Joi.string().trim().max(255).required(),
   location: Joi.string().trim().max(255).required(),
   description: Joi.string().max(10000).allow(""),
+  website: Joi.string()
+    .trim()
+    .max(255)
+    .uri({ scheme: ["http", "https"] })
+    .allow("", null),
+  email: Joi.string()
+    .trim()
+    .lowercase()
+    .max(255)
+    .email({ tlds: { allow: false } })
+    .allow("", null),
 });
+const PUBLIC =
+  "id,name,location,description,logo_updated_at,website,email,email_verified_at";
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 router.get("/mine", ...employer, async (req, res, next) => {
@@ -74,7 +87,7 @@ router.get("/", async (req, res, next) => {
       values,
     );
     const { rows } = await pool.query(
-      `SELECT id,name,location,description,logo_updated_at FROM companies${clause} ORDER BY name LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      `SELECT ${PUBLIC} FROM companies${clause} ORDER BY name LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, q.limit, (q.page - 1) * q.limit],
     );
     res.json({
@@ -104,7 +117,7 @@ router.get("/:id", async (req, res, next) => {
       key,
       async () => {
         const { rows } = await pool.query(
-          "SELECT id,name,location,description,logo_updated_at FROM companies WHERE id=$1",
+          "SELECT " + PUBLIC + " FROM companies WHERE id=$1",
           [req.params.id],
         );
         return rows.length ? { status: "success", data: rows[0] } : null;
@@ -121,11 +134,26 @@ router.post("/", ...employer, async (req, res, next) => {
     if (error) return fail(res, 400, error.details[0].message);
     const id = randomUUID();
     await pool.query(
-      "INSERT INTO companies(id,name,location,description,owner_id) VALUES($1,$2,$3,$4,$5)",
-      [id, value.name, value.location, value.description || "", req.userId],
+      "INSERT INTO companies(id,name,location,description,website,email,owner_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+      [
+        id,
+        value.name,
+        value.location,
+        value.description || "",
+        value.website || null,
+        value.email || null,
+        req.userId,
+      ],
     );
     res.status(201).json({ status: "success", data: { id } });
   } catch (e) {
+    // Satu akun perekrut hanya mengelola satu perusahaan.
+    if (e.code === "23505")
+      return fail(
+        res,
+        409,
+        "Akun ini sudah memiliki profil perusahaan. Ubah profil yang ada.",
+      );
     next(e);
   }
 });
@@ -136,14 +164,25 @@ router.put("/:id", ...employer, async (req, res, next) => {
       .min(1)
       .validate(req.body);
     if (error) return fail(res, 400, error.details[0].message);
+    // Website dan email boleh dikosongkan, jadi dibedakan antara "tidak dikirim" dan "kosong".
+    const has = (key) => Object.prototype.hasOwnProperty.call(value, key);
     const result = await pool.query(
-      "UPDATE companies SET name=COALESCE($1,name),location=COALESCE($2,location),description=COALESCE($3,description) WHERE id=$4 AND owner_id=$5 RETURNING id",
+      `UPDATE companies SET name=COALESCE($1,name),location=COALESCE($2,location),
+         description=COALESCE($3,description),
+         website=CASE WHEN $6 THEN $7 ELSE website END,
+         email_verified_at=CASE WHEN $8 AND email IS DISTINCT FROM $9 THEN NULL ELSE email_verified_at END,
+         email=CASE WHEN $8 THEN $9 ELSE email END
+       WHERE id=$4 AND owner_id=$5 RETURNING id`,
       [
         value.name ?? null,
         value.location ?? null,
         value.description ?? null,
         req.params.id,
         req.userId,
+        has("website"),
+        value.website || null,
+        has("email"),
+        value.email || null,
       ],
     );
     if (!result.rowCount)

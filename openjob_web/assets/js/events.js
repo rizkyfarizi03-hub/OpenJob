@@ -172,21 +172,7 @@ document.addEventListener("submit", async (event) => {
         throw Error(
           "Gaji maksimum harus lebih besar dari atau sama dengan minimum",
         );
-      const companyName = String(data.company_name || "").trim();
-      if (!companyName) throw Error("Isi nama perusahaan");
-      let company = findCompany(companyName);
-      if (!company) {
-        const created = await send("/companies", "POST", {
-          name: companyName,
-          location: data.location_city || "Indonesia",
-        });
-        company = { id: created.id, name: companyName };
-        state.companies.push(company);
-      }
-      data.company_id = company.id;
-      delete data.company_name;
       for (const k of [
-        "company_id",
         "category_id",
         "job_type",
         "experience_level",

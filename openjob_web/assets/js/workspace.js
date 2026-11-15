@@ -10,9 +10,9 @@ function workspace(content, section, employer = false, notice = true) {
         ["employer", "grid", "Ringkasan"],
         ["employer/jobs", "bag", "Lowongan Saya"],
         ["employer/applicants", "users", "Pelamar"],
-        ["employer/company", "building", "Perusahaan"],
+        ["employer/company", "building", "Profil Perusahaan"],
         ...adminLinks,
-        ["account/profile", "file", "Pengaturan Akun"],
+        ["account/profile", "file", "Profil Saya"],
       ]
     : [
         ["account", "grid", "Lamaran Saya"],

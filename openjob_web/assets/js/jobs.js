@@ -370,6 +370,11 @@ async function jobDetail(id) {
     '</h2><p class="detail-description">' +
     esc(j.company_description || "Informasi perusahaan belum ditambahkan.") +
     "</p>" +
+    companyContact({
+      website: j.company_website,
+      email: j.company_email,
+      email_verified_at: j.company_email_verified_at,
+    }) +
     link(
       "#/companies/" + j.company_id,
       "Lihat profil perusahaan " + icon("arrow"),

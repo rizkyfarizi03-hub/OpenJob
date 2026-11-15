@@ -125,16 +125,29 @@ test("OpenJob cache: X-Data-Source, invalidasi, dan isolasi antar akun", async (
       const missing = await call("/companies/tidak-ada");
       assert.equal(missing.code, 404);
       assert.equal(missing.source, null);
+      // Satu akun hanya boleh punya satu perusahaan.
+      assert.equal(
+        (
+          await call(
+            "/companies",
+            "POST",
+            { name: "Kedua", location: "Bandung" },
+            owner.token,
+          )
+        ).code,
+        409,
+      );
+      const other = await user("Owner2", "employer");
       const spare = (
         await call(
           "/companies",
           "POST",
           { name: "Sementara", location: "Bandung" },
-          owner.token,
+          other.token,
         )
       ).body.data.id;
       await missThenHit("/companies/" + spare);
-      await call("/companies/" + spare, "DELETE", null, owner.token);
+      await call("/companies/" + spare, "DELETE", null, other.token);
       assert.equal((await call("/companies/" + spare)).code, 404);
     },
   );

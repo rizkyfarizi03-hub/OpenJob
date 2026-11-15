@@ -280,4 +280,79 @@ test("OpenJob fitur: filter gaji, urutan, dan riwayat lamaran", async (t) => {
       assert.equal((await call("/jobs/" + id)).code, 404);
     },
   );
+  await t.test(
+    "profil perusahaan: website dan email resmi, dan lowongan otomatis memakai perusahaan akun",
+    async () => {
+      const bad = await call(
+        "/companies/" + company,
+        "PUT",
+        { website: "javascript:alert(1)" },
+        owner.token,
+      );
+      assert.equal(bad.code, 400);
+      assert.equal(
+        (
+          await call(
+            "/companies/" + company,
+            "PUT",
+            { website: "https://uji.example", email: "Karier@Uji.Example" },
+            owner.token,
+          )
+        ).code,
+        200,
+      );
+      await sandbox.pool.query(
+        "UPDATE companies SET email_verified_at=NOW() WHERE id=$1",
+        [company],
+      );
+      let detail = (await call("/companies/" + company)).body.data;
+      assert.equal(detail.website, "https://uji.example");
+      assert.equal(detail.email, "karier@uji.example");
+      assert.ok(detail.email_verified_at);
+      // Mengganti email membatalkan verifikasi; mengosongkan website diperbolehkan.
+      await call(
+        "/companies/" + company,
+        "PUT",
+        { email: "hr@uji.example", website: "" },
+        owner.token,
+      );
+      detail = (await call("/companies/" + company)).body.data;
+      assert.equal(detail.email_verified_at, null);
+      assert.equal(detail.website, null);
+      // Tanpa company_id, lowongan memakai perusahaan milik akun.
+      const created = await call(
+        "/jobs",
+        "POST",
+        {
+          category_id: "category-technology",
+          title: "Tanpa Pilih Perusahaan",
+          description: "Deskripsi",
+          job_type: "full-time",
+          experience_level: "junior",
+          location_type: "remote",
+        },
+        owner.token,
+      );
+      assert.equal(created.code, 201);
+      const job2 = (await call("/jobs/" + created.body.data.id)).body.data;
+      assert.equal(job2.company_id, company);
+      assert.equal(job2.company_email, "hr@uji.example");
+      // Perekrut tanpa perusahaan diminta melengkapi profil dulu.
+      const baru = await user("TanpaPerusahaan", "employer");
+      const ditolak = await call(
+        "/jobs",
+        "POST",
+        {
+          category_id: "category-technology",
+          title: "X",
+          description: "Deskripsi",
+          job_type: "full-time",
+          experience_level: "junior",
+          location_type: "remote",
+        },
+        baru.token,
+      );
+      assert.equal(ditolak.code, 400);
+    },
+  );
 });
