@@ -254,4 +254,30 @@ test("OpenJob fitur: filter gaji, urutan, dan riwayat lamaran", async (t) => {
       );
     },
   );
+  await t.test(
+    "jumlah orang dibutuhkan tersimpan, tervalidasi, dan lowongan tanpa pelamar bisa dihapus",
+    async () => {
+      const id = await job("Staf Sementara", 4000000, 5000000, true);
+      assert.equal((await call("/jobs/" + id)).body.data.openings, null);
+      assert.equal(
+        (await call("/jobs/" + id, "PUT", { openings: 3 }, owner.token)).code,
+        200,
+      );
+      assert.equal((await call("/jobs/" + id)).body.data.openings, 3);
+      for (const openings of [0, 10000, 1.5])
+        assert.equal(
+          (await call("/jobs/" + id, "PUT", { openings }, owner.token)).code,
+          400,
+        );
+      assert.equal(
+        (await call("/jobs/" + id, "DELETE", null, candidate.token)).code,
+        403,
+      );
+      assert.equal(
+        (await call("/jobs/" + id, "DELETE", null, owner.token)).code,
+        200,
+      );
+      assert.equal((await call("/jobs/" + id)).code, 404);
+    },
+  );
 });

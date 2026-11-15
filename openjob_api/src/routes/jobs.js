@@ -11,7 +11,7 @@ const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 const fields = `j.id,j.owner_id,j.company_id,j.category_id,j.title,j.description,j.job_type,
  j.experience_level,j.location_type,j.location_city,j.is_salary_visible,j.status,j.created_at,
- j.risk_level,j.risk_reasons,j.risk_source,
+ j.risk_level,j.risk_reasons,j.risk_source,j.openings,
  CASE WHEN j.is_salary_visible THEN j.salary_min ELSE NULL END AS salary_min,
  CASE WHEN j.is_salary_visible THEN j.salary_max ELSE NULL END AS salary_max,
  c.name AS company_name,c.description AS company_description,c.logo_updated_at AS company_logo_updated_at,cat.name AS category_name`;
@@ -33,6 +33,7 @@ const schema = Joi.object({
   salary_min: Joi.number().integer().min(0).max(2147483647).allow(null),
   salary_max: Joi.number().integer().min(0).max(2147483647).allow(null),
   is_salary_visible: Joi.boolean(),
+  openings: Joi.number().integer().min(1).max(9999).allow(null),
   status: Joi.string().valid("open", "close"),
 });
 const update = schema

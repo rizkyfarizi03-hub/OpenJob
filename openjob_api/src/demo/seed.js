@@ -284,6 +284,7 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       "is_salary_visible",
       "status",
       "created_at",
+      "openings",
       "risk_level",
       "risk_reasons",
       "risk_source",

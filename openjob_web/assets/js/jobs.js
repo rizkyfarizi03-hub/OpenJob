@@ -81,6 +81,8 @@ const riskLegend =
   '<li><span class="tag warn">Sedang</span> Ada hal yang perlu diperjelas, misalnya janji penghasilan tidak wajar, proses tanpa seleksi, atau deskripsi terlalu minim. Pelamar melihat peringatan kuning.</li>' +
   '<li><span class="tag safe">Aman</span> Tidak ditemukan tanda penipuan.</li>' +
   "</ul><small>Setiap kali judul atau deskripsi diubah, lowongan diperiksa ulang secara otomatis. Lowongan tetap tayang apa pun hasilnya.</small></div>";
+// Jumlah orang yang dibutuhkan, bila perekrut mengisinya.
+const openingsText = (j) => Number(j.openings) + " orang";
 const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;
 function card(j, i = 0) {
   // Pada bookmark, created_at adalah waktu menyimpan; waktu publikasi ada di job_created_at.
@@ -126,7 +128,11 @@ function card(j, i = 0) {
     esc(label(j.experience_level)) +
     '</span><span class="tag green">' +
     esc(label(j.location_type)) +
-    '</span></div><div class="card-bottom"><span class="salary">' +
+    "</span>" +
+    (j.openings
+      ? '<span class="tag">Butuh ' + openingsText(j) + "</span>"
+      : "") +
+    '</div><div class="card-bottom"><span class="salary">' +
     esc(salary(j)) +
     "</span>" +
     link("#/jobs/" + j.id, "Detail " + icon("arrow"), "text-link") +
@@ -343,7 +349,13 @@ async function jobDetail(id) {
     esc(j.category_name) +
     "</strong></div><div><span>Lokasi</span><strong>" +
     esc(j.location_city || label(j.location_type)) +
-    "</strong></div><div><span>Dipublikasikan</span><strong>" +
+    "</strong></div>" +
+    (j.openings
+      ? "<div><span>Dibutuhkan</span><strong>" +
+        openingsText(j) +
+        "</strong></div>"
+      : "") +
+    "<div><span>Dipublikasikan</span><strong>" +
     ago(j.created_at) +
     " · " +
     date(j.created_at) +

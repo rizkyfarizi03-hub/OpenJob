@@ -389,6 +389,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   await go("#/employer/jobs");
   assert.equal(text(".section-head h2"), "Daftar lowongan");
+  // Lowongan tanpa pelamar bisa dihapus dari tabel; jumlah dibutuhkan tampil di detail.
+  await sb.pool.query(
+    "INSERT INTO jobs(id,owner_id,company_id,category_id,title,description,job_type,experience_level,location_type,openings) VALUES('job-hapus','demo-employer','orbit-labs','category-other','Lowongan Dihapus','Deskripsi uji','contract','entry','on-site',4)",
+  );
+  await go("#/jobs/job-hapus");
+  assert.ok(text(".detail-summary").includes("4 orang"));
+  await go("#/employer/jobs");
+  $('[data-action=delete-job][data-id="job-hapus"]').click();
+  await until(
+    () => text("#dialog-title") === "Hapus lowongan?",
+    "delete dialog",
+  );
+  $("#confirm-action").click();
+  await until(
+    () => !$('[data-action=delete-job][data-id="job-hapus"]') && !$(".loading"),
+    "job removed from table",
+  );
+  assert.equal(
+    (await sb.pool.query("SELECT 1 FROM jobs WHERE id='job-hapus'")).rowCount,
+    0,
+  );
   await go("#/account/profile");
   assert.equal($$(".password-toggle").length, 2);
   ok("existing recruiter flows");

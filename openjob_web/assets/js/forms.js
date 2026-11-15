@@ -113,6 +113,7 @@ const findCompany = (name) => {
 };
 function readJobForm(form) {
   const data = Object.fromEntries(new FormData(form));
+  data.openings = data.openings ? Number(data.openings) : null;
   for (const k of ["salary_min", "salary_max"]) {
     const digits = data[k].replace(/\D/g, "");
     data[k] = digits === "" ? null : Number(digits);
@@ -213,6 +214,13 @@ function jobForm(id, j) {
       j.location_type || "on-site",
     ) +
     field("location_city", "Kota", "text", j.location_city, 'maxlength="255"') +
+    field(
+      "openings",
+      "Jumlah orang dibutuhkan (opsional)",
+      "number",
+      j.openings ?? "",
+      'min="1" max="9999" step="1" inputmode="numeric" placeholder="Contoh: 2"',
+    ) +
     field(
       "salary_min",
       "Gaji minimum / bulan (Rp)",

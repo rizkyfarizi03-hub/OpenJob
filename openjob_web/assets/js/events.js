@@ -150,6 +150,14 @@ document.addEventListener("submit", async (event) => {
       await route();
       if (thenJob) await openJobForm();
     } else if (type === "job") {
+      data.openings = data.openings ? Number(data.openings) : null;
+      if (
+        data.openings != null &&
+        (!Number.isInteger(data.openings) ||
+          data.openings < 1 ||
+          data.openings > 9999)
+      )
+        throw Error("Jumlah orang dibutuhkan harus antara 1 dan 9.999");
       for (const k of ["salary_min", "salary_max"]) {
         const digits = data[k].replace(/\D/g, "");
         data[k] = digits === "" ? null : Number(digits);
@@ -347,7 +355,19 @@ document.addEventListener("click", async (event) => {
         },
       );
     else if (action === "job-form") await openJobForm(id);
-    else if (action === "toggle-job") {
+    else if (action === "delete-job") {
+      const j = state.jobs.find((x) => x.id === id);
+      await confirmAction(
+        "Hapus lowongan?",
+        'Lowongan "' +
+          (j?.title || "") +
+          '" akan dihapus permanen. Lowongan yang sudah punya pelamar tidak bisa dihapus dan hanya bisa ditutup.',
+        async () => {
+          await api("/jobs/" + id, { method: "DELETE" });
+          toast("Lowongan dihapus");
+        },
+      );
+    } else if (action === "toggle-job") {
       const j = state.jobs.find((x) => x.id === id);
       await confirmAction(
         j.status === "open" ? "Tutup lowongan?" : "Buka kembali lowongan?",

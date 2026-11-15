@@ -174,7 +174,9 @@ async function employer(section, params = new URLSearchParams()) {
             esc(x.id) +
             '">' +
             (x.status === "open" ? "Tutup" : "Buka") +
-            "</button>" +
+            '</button><button class="btn danger small" data-action="delete-job" data-id="' +
+            esc(x.id) +
+            '">Hapus</button>' +
             link("#/jobs/" + x.id, "Lihat", "text-link") +
             "</div></td></tr>",
         )

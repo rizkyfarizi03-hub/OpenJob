@@ -109,6 +109,7 @@ function jobFor(rng, roleKey, company, { level, createdAt } = {}) {
     salary_min: min,
     salary_max: max,
     is_salary_visible: rng.chance(0.75),
+    openings: rng.chance(0.7) ? rng.pick([1, 1, 1, 2, 2, 3, 5]) : null,
     status: "open",
     created_at: createdAt || new Date(),
   };
