@@ -51,7 +51,7 @@ api.get("/health", (req, res) => {
       passwordReset: true,
       emailVerification: true,
       demoMail: process.env.OPENJOB_DEMO_MAIL === "1",
-      riskAi: Boolean(process.env.GEMINI_API_KEY),
+      riskAi: require("./ai/gemini").enabled(),
     },
   });
 });

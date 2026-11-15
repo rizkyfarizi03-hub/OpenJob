@@ -644,9 +644,6 @@ header {
   font-size: 13px;
 }
 /* Peringatan lowongan mencurigakan di halaman detail. */
-.risk-checked {
-  margin: 14px 0 0;
-}
 .notice.risk {
   margin: 18px 0 0;
 }
@@ -654,6 +651,11 @@ header {
   background: #fbe9e4;
   border-color: #efc2b5;
   color: #7a2d18;
+}
+.notice.risk.rendah {
+  background: #f3f5f0;
+  border-color: #e0e5da;
+  color: #4a5547;
 }
 .notice.risk.sedang {
   background: #fff7e3;

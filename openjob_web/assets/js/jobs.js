@@ -13,42 +13,12 @@ function ago(v) {
   if (days < 365) return Math.floor(days / 30) + " bulan lalu";
   return "Lebih dari setahun lalu";
 }
-// Peringatan lowongan mencurigakan dari hasil pemeriksaan server.
-function riskNotice(j) {
-  if (j.risk_level === "rendah")
-    return (
-      '<p class="risk-checked tiny muted">Diperiksa otomatis dengan ' +
-      riskSource(j) +
-      ": tidak ditemukan tanda penipuan.</p>"
-    );
-  if (j.risk_level !== "tinggi" && j.risk_level !== "sedang") return "";
-  const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
-  return (
-    '<div class="notice risk ' +
-    j.risk_level +
-    '"><strong>' +
-    (j.risk_level === "tinggi"
-      ? "Waspada: lowongan ini menunjukkan tanda penipuan"
-      : "Periksa lagi sebelum melamar") +
-    "</strong>" +
-    (reasons.length
-      ? "<ul>" +
-        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
-        "</ul>"
-      : "") +
-    "<small>Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau kirim data pribadi sebelum memastikan lowongan ini resmi. Diperiksa otomatis" +
-    " dengan " +
-    riskSource(j) +
-    "." +
-    "</small></div>"
-  );
-}
-// Label hasil pemeriksaan: Bahaya, Sedang, atau Aman. Lowongan yang belum
-// diperiksa tidak diberi label.
+// Hasil pemeriksaan otomatis lowongan. Sistem hanya menilai tanda yang terlihat,
+// jadi label terendah berbunyi "Tidak ada tanda bahaya", bukan jaminan aman.
 const RISK_LABELS = {
   tinggi: ["Bahaya", "risk"],
   sedang: ["Sedang", "warn"],
-  rendah: ["Aman", "safe"],
+  rendah: ["Tidak ada tanda bahaya", "safe"],
 };
 const riskTag = (j) => {
   const found = RISK_LABELS[j.risk_level];
@@ -58,6 +28,38 @@ const riskTag = (j) => {
 };
 const riskSource = (j) =>
   j.risk_source === "ai" ? "AI dan aturan kata kunci" : "aturan kata kunci";
+// Ajakan memeriksa sendiri, tampil di setiap lowongan apa pun hasil pemeriksaannya.
+const riskAdvice =
+  "Sebelum melamar, pastikan lowongan ini resmi: cocokkan dengan situs dan email resmi perusahaan. Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau mengirim data pribadi sebelum yakin.";
+// Peringatan dan hasil pemeriksaan di halaman detail lowongan.
+function riskNotice(j) {
+  const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
+  const flagged = j.risk_level === "tinggi" || j.risk_level === "sedang";
+  const title =
+    j.risk_level === "tinggi"
+      ? "Waspada: lowongan ini menunjukkan tanda penipuan"
+      : j.risk_level === "sedang"
+        ? "Periksa lagi sebelum melamar"
+        : j.risk_level === "rendah"
+          ? "Pemeriksaan otomatis tidak menemukan tanda bahaya"
+          : "Lowongan ini belum selesai diperiksa";
+  return (
+    '<div class="notice risk ' +
+    (flagged ? j.risk_level : "rendah") +
+    '"><strong>' +
+    title +
+    "</strong>" +
+    (flagged && reasons.length
+      ? "<ul>" +
+        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+        "</ul>"
+      : "") +
+    "<small>" +
+    riskAdvice +
+    (j.risk_level ? " Diperiksa otomatis dengan " + riskSource(j) + "." : "") +
+    "</small></div>"
+  );
+}
 // Penjelasan hasil pemeriksaan untuk perekrut di dasbor.
 function riskDetail(j) {
   if (!RISK_LABELS[j.risk_level])
@@ -77,10 +79,10 @@ function riskDetail(j) {
 }
 const riskLegend =
   '<div class="notice risk-legend"><strong>Pemeriksaan otomatis lowongan</strong><ul>' +
-  '<li><span class="tag risk">Bahaya</span> Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah.</li>' +
-  '<li><span class="tag warn">Sedang</span> Ada hal yang perlu diperjelas, misalnya janji penghasilan tidak wajar, proses tanpa seleksi, atau deskripsi terlalu minim. Pelamar melihat peringatan kuning.</li>' +
-  '<li><span class="tag safe">Aman</span> Tidak ditemukan tanda penipuan.</li>' +
-  "</ul><small>Setiap kali judul atau deskripsi diubah, lowongan diperiksa ulang secara otomatis. Lowongan tetap tayang apa pun hasilnya.</small></div>";
+  '<li><span class="tag risk">Bahaya</span> Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah dan lowongan tidak direkomendasikan.</li>' +
+  '<li><span class="tag warn">Sedang</span> Ada hal yang perlu diperjelas, misalnya deskripsi terlalu singkat, janji penghasilan tidak wajar, tautan ke luar situs, atau tawaran kerja luar negeri. Pelamar melihat peringatan kuning.</li>' +
+  '<li><span class="tag safe">Tidak ada tanda bahaya</span> Pemeriksaan tidak menemukan tanda penipuan. Ini bukan jaminan; pelamar tetap diminta mengecek sendiri.</li>' +
+  "</ul><small>Setiap kali isi lowongan diubah, lowongan diperiksa ulang secara otomatis. Lowongan tetap tayang apa pun hasilnya.</small></div>";
 // Jumlah orang yang dibutuhkan, bila perekrut mengisinya.
 const openingsText = (j) => Number(j.openings) + " orang";
 const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;

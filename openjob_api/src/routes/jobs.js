@@ -5,7 +5,7 @@ const pool = require("../database");
 const verify = require("../middlewares/verifyToken");
 const { identity, roles } = require("../middlewares/access");
 const scope = require("../cacheScope");
-const jobRisk = require("../jobRisk");
+const jobRisk = require("../ai/periksaLowongan");
 const employer = [verify, identity, roles("employer", "admin")];
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
@@ -227,7 +227,11 @@ async function save(req, res, next) {
       db = undefined;
       await scope.jobChanged(req.params.id, req.userId);
       // Isi berubah, jadi lowongan diperiksa ulang di belakang layar.
-      if ("title" in value || "description" in value)
+      if (
+        ["title", "description", "experience_level", "salary_max"].some(
+          (k) => k in value,
+        )
+      )
         jobRisk.schedule(req.params.id);
       res.json({ status: "success", message: "Lowongan diperbarui" });
     } else {

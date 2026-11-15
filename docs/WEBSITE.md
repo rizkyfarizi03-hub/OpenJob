@@ -76,14 +76,17 @@ Migrasi ini telah diuji pada database sementara; belum diterapkan pada PostgreSQ
 
 ## Pemeriksaan lowongan mencurigakan
 
-Setiap lowongan yang dibuat atau diubah judul/deskripsinya diperiksa di belakang layar oleh `openjob_api/src/jobRisk.js`:
+Setiap lowongan yang dibuat atau diubah isinya diperiksa di belakang layar oleh `openjob_api/src/ai/periksaLowongan.js`:
 
-1. **Aturan kata kunci bahasa Indonesia** selalu berjalan: permintaan biaya, transfer, deposit, dana komitmen, kirim pulsa, menalangi pembelian, dan selfie dengan KTP dinilai *tinggi*; janji penghasilan tak wajar, proses tanpa seleksi, dan skema ajak teman dinilai *sedang*. Kalimat seperti "tidak dipungut biaya" diabaikan.
-2. **Gemini** dipanggil bila `GEMINI_API_KEY` diisi. Teks lowongan dikirim di dalam tag `<lowongan>` dan instruksi sistem menyatakan isinya data, bukan perintah. Jawaban wajib berupa JSON `{risiko, alasan}` dan divalidasi sebelum dipakai.
+1. **Aturan kata kunci bahasa Indonesia** selalu berjalan. Permintaan biaya, transfer, deposit, dana komitmen, kirim pulsa, menalangi pembelian, selfie dengan KTP, dan judi online dinilai *Bahaya*. Janji penghasilan tak wajar, proses tanpa seleksi, skema ajak teman, tawaran kerja luar negeri, tautan ke luar situs, dan permintaan data pribadi berlebihan dinilai *Sedang*. Kalimat seperti "tidak dipungut biaya" diabaikan.
+2. **Aturan dari isian lowongan**: deskripsi kurang dari 80 karakter, gaji sangat tinggi untuk posisi tanpa pengalaman, dan lowongan yang dilaporkan beberapa pengguna dinilai *Sedang*.
+3. **Gemini** dipanggil bila `GEMINI_API_KEY` diisi. Instruksinya ada di `openjob_api/src/ai/aturan/pemeriksaan-lowongan.md` dan bisa diubah tanpa menyentuh kode. Teks lowongan dikirim di dalam tag `<lowongan>` sebagai data, bukan perintah. Jawaban wajib berupa JSON `{risiko, alasan}` dan divalidasi di `openjob_api/src/ai/gemini.js`. Bila model utama penuh, model cadangan dicoba.
 
-Tingkat akhir adalah yang tertinggi dari keduanya, sehingga teks lowongan tidak bisa menurunkan hasil aturan (prompt injection). Bila Gemini gagal atau jawabannya tidak sesuai format, hanya hasil aturan yang disimpan. Hasilnya tersimpan di kolom `risk_level`, `risk_reasons`, `risk_source`, dan `risk_checked_at` pada tabel `jobs`, lalu ditampilkan sebagai peringatan di halaman lowongan dan label "Perlu dicek" di kartu lowongan serta daftar lowongan perekrut. Pengujian tidak pernah memanggil Gemini sungguhan.
+Tingkat akhir adalah yang tertinggi dari semua lapisan, sehingga teks lowongan tidak bisa menurunkan hasil aturan (prompt injection). Bila Gemini gagal atau jawabannya tidak sesuai format, hanya hasil aturan yang disimpan. Hasilnya tersimpan di kolom `risk_level`, `risk_reasons`, `risk_source`, dan `risk_checked_at` pada tabel `jobs`.
 
-Lowongan tidak disembunyikan otomatis; keputusan tetap pada pembaca. Pada tier gratis Gemini, teks yang dikirim dapat dipakai Google untuk meningkatkan layanannya, jadi jangan pakai tier gratis untuk data yang sensitif.
+Di tampilan, tiga labelnya adalah **Bahaya**, **Sedang**, dan **Tidak ada tanda bahaya**. Label terendah sengaja tidak berbunyi "aman", karena sistem hanya menilai tanda yang terlihat. Setiap halaman lowongan selalu menampilkan ajakan mencocokkan lowongan dengan situs dan email resmi perusahaan. Lowongan tidak disembunyikan otomatis. Pengujian tidak pernah memanggil Gemini sungguhan.
+
+Pada tier gratis Gemini, teks yang dikirim dapat dipakai Google untuk meningkatkan layanannya, jadi jangan pakai tier gratis untuk data yang sensitif.
 
 ## Aturan proses dan privasi
 

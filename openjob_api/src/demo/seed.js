@@ -153,7 +153,7 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
   }
 
   // Lowongan contoh langsung diberi hasil pemeriksaan aturan kata kunci.
-  const { rules } = require("../jobRisk");
+  const { rules } = require("../ai/periksaLowongan");
   for (const job of jobs) {
     const result = rules(job.title + "\n" + job.description);
     job.risk_level = result.level;
