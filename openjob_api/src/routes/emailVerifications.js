@@ -57,7 +57,7 @@ router.post("/", verify, async (req, res, next) => {
       );
     }
     const recent = await db.query(
-      "SELECT id FROM email_verification_requests WHERE user_id=$1 AND email=$2 AND created_at>NOW()-INTERVAL '1 minute' LIMIT 1",
+      "SELECT id FROM email_verification_requests WHERE user_id=$1 AND company_id IS NULL AND email=$2 AND created_at>NOW()-INTERVAL '1 minute' LIMIT 1",
       [user.id, user.email],
     );
     if (!recent.rowCount) await requests.enqueue(db, user);
@@ -96,7 +96,7 @@ router.post("/confirm", async (req, res, next) => {
     db = await pool.connect();
     await db.query("BEGIN");
     const lookup = await db.query(
-      "SELECT user_id FROM email_verification_requests WHERE id=$1 AND token_hash=$2",
+      "SELECT user_id,company_id FROM email_verification_requests WHERE id=$1 AND token_hash=$2",
       [id, hash],
     );
     if (!lookup.rowCount) {
@@ -106,6 +106,48 @@ router.post("/confirm", async (req, res, next) => {
         400,
         "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru.",
       );
+    }
+    // Permintaan dengan company_id memverifikasi email resmi perusahaan.
+    if (lookup.rows[0].company_id) {
+      const companyId = lookup.rows[0].company_id;
+      const company = await db.query(
+        "SELECT id,email,owner_id FROM companies WHERE id=$1 FOR UPDATE",
+        [companyId],
+      );
+      const ok = await db.query(
+        "SELECT id FROM email_verification_requests WHERE id=$1 AND token_hash=$2 AND email=$3 AND expires_at>NOW() AND used_at IS NULL AND invalidated_at IS NULL FOR UPDATE",
+        [id, hash, company.rows[0]?.email || ""],
+      );
+      if (!ok.rowCount) {
+        await db.query("ROLLBACK");
+        return fail(
+          res,
+          400,
+          "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru.",
+        );
+      }
+      await db.query(
+        "UPDATE companies SET email_verified_at=NOW() WHERE id=$1",
+        [companyId],
+      );
+      await db.query(
+        "UPDATE email_verification_requests SET used_at=NOW() WHERE id=$1",
+        [id],
+      );
+      await db.query(
+        "UPDATE email_verification_requests SET invalidated_at=NOW() WHERE company_id=$1 AND id<>$2 AND used_at IS NULL AND invalidated_at IS NULL",
+        [companyId, id],
+      );
+      await db.query("COMMIT");
+      db.release();
+      db = undefined;
+      await scope.companyChanged(companyId, company.rows[0].owner_id);
+      res.set("Cache-Control", "no-store");
+      return res.json({
+        status: "success",
+        message:
+          "Email resmi perusahaan berhasil diverifikasi. Tanda Terverifikasi kini tampil di profil perusahaan dan lowongannya.",
+      });
     }
     const user = await db.query(
       "SELECT id,email FROM users WHERE id=$1 FOR UPDATE",
@@ -131,7 +173,7 @@ router.post("/confirm", async (req, res, next) => {
       [id],
     );
     await db.query(
-      "UPDATE email_verification_requests SET invalidated_at=NOW() WHERE user_id=$1 AND id<>$2 AND used_at IS NULL AND invalidated_at IS NULL",
+      "UPDATE email_verification_requests SET invalidated_at=NOW() WHERE user_id=$1 AND company_id IS NULL AND id<>$2 AND used_at IS NULL AND invalidated_at IS NULL",
       [lookup.rows[0].user_id, id],
     );
     await db.query("COMMIT");

@@ -163,7 +163,7 @@ router.put("/:id", verify, async (req, res, next) => {
         [req.userId],
       );
       await client.query(
-        "UPDATE email_verification_requests SET invalidated_at=NOW() WHERE user_id=$1 AND used_at IS NULL AND invalidated_at IS NULL",
+        "UPDATE email_verification_requests SET invalidated_at=NOW() WHERE user_id=$1 AND company_id IS NULL AND used_at IS NULL AND invalidated_at IS NULL",
         [req.userId],
       );
       const requests = require("../verificationRequests");

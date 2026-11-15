@@ -89,7 +89,8 @@ async function deliver(message, mailer, kind) {
     const state = await db.query(
       "SELECT notified_at,failure_count,next_attempt_at,failed_at" +
         (accountMail
-          ? ",id,user_id,email,token_hash,expires_at,used_at,invalidated_at"
+          ? ",id,user_id,email,token_hash,expires_at,used_at,invalidated_at" +
+            (kind === "verify" ? ",company_id" : "")
           : kind === "status"
             ? ",application_id,status"
             : "") +
@@ -133,18 +134,25 @@ async function deliver(message, mailer, kind) {
       await db.query("COMMIT");
       return { action: "deferred" };
     }
-    const result = accountMail
+    // Verifikasi email resmi perusahaan: penerimanya email perusahaan, bukan email akun.
+    const companyMail = kind === "verify" && row.company_id;
+    const result = companyMail
       ? await db.query(
-          "SELECT id,name AS applicant_name,email AS applicant_email,email_verified_at FROM users WHERE id=$1 AND email=$2",
-          [row.user_id, row.email],
+          "SELECT id,name AS applicant_name,email AS applicant_email,email_verified_at FROM companies WHERE id=$1 AND email=$2",
+          [row.company_id, row.email],
         )
-      : await db.query(
-          `SELECT a.id,a.created_at,u.name AS applicant_name,u.email AS applicant_email,
+      : accountMail
+        ? await db.query(
+            "SELECT id,name AS applicant_name,email AS applicant_email,email_verified_at FROM users WHERE id=$1 AND email=$2",
+            [row.user_id, row.email],
+          )
+        : await db.query(
+            `SELECT a.id,a.created_at,u.name AS applicant_name,u.email AS applicant_email,
  j.title,owner.email AS owner_email,c.name AS company_name
  FROM applications a JOIN users u ON u.id=a.user_id JOIN jobs j ON j.id=a.job_id
  JOIN companies c ON c.id=j.company_id LEFT JOIN users owner ON owner.id=j.owner_id WHERE a.id=$1`,
-          [p.application_id],
-        );
+            [p.application_id],
+          );
     const a = result.rows[0];
     if (kind === "verify" && a?.email_verified_at) {
       await db.query("UPDATE " + table + " SET notified_at=NOW() WHERE id=$1", [
@@ -164,13 +172,20 @@ async function deliver(message, mailer, kind) {
           ? {
               to: a.applicant_email,
               messageId: "<email-verification-" + p.id + "@openjob.local>",
-              subject: "Verifikasi email akun OpenJob",
-              text:
-                "Halo " +
-                a.applicant_name +
-                ",\n\nKonfirmasikan alamat email akun OpenJob Anda melalui tautan berikut:\n" +
-                require("./resetLink").verification(row) +
-                "\n\nTautan berlaku 24 jam dan hanya dapat digunakan sekali. Verifikasi diperlukan sebelum melamar atau menerbitkan lowongan. Jika Anda tidak membuat akun atau mengganti email ini, abaikan pesan ini.",
+              subject: companyMail
+                ? "Verifikasi email resmi perusahaan di OpenJob"
+                : "Verifikasi email akun OpenJob",
+              text: companyMail
+                ? "Halo,\n\nAlamat ini didaftarkan sebagai email resmi " +
+                  a.applicant_name +
+                  " di OpenJob. Konfirmasikan melalui tautan berikut:\n" +
+                  require("./resetLink").verification(row) +
+                  "\n\nTautan berlaku 24 jam dan hanya dapat digunakan sekali. Setelah dikonfirmasi, profil perusahaan mendapat tanda Terverifikasi. Jika perusahaan Anda tidak mendaftar di OpenJob, abaikan pesan ini."
+                : "Halo " +
+                  a.applicant_name +
+                  ",\n\nKonfirmasikan alamat email akun OpenJob Anda melalui tautan berikut:\n" +
+                  require("./resetLink").verification(row) +
+                  "\n\nTautan berlaku 24 jam dan hanya dapat digunakan sekali. Verifikasi diperlukan sebelum melamar atau menerbitkan lowongan. Jika Anda tidak membuat akun atau mengganti email ini, abaikan pesan ini.",
             }
           : kind === "reset"
             ? {

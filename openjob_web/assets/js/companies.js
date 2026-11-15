@@ -15,7 +15,12 @@ function companyContact(c, owner = false) {
     ? esc(c.email) +
       (c.email_verified_at
         ? ' <span class="tag safe">Terverifikasi</span>'
-        : ' <span class="tag">Belum diverifikasi</span>')
+        : ' <span class="tag">Belum diverifikasi</span>' +
+          (owner
+            ? ' <button type="button" class="btn secondary small" data-action="verify-company-email" data-id="' +
+              esc(c.id) +
+              '">Kirim tautan verifikasi</button>'
+            : ""))
     : owner
       ? '<span class="muted">Belum diisi</span>'
       : "";

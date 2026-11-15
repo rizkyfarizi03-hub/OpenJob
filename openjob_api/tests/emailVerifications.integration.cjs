@@ -315,6 +315,94 @@ test("email verification: unverified preparation, publishing gates, token lifecy
     ).code,
     200,
   );
+  // Verifikasi email resmi perusahaan memakai tabel dan tautan yang sama.
+  const companyId = company.body.data.id;
+  const verifyCompany = () =>
+    call(
+      "/companies/" + companyId + "/email-verification",
+      {},
+      "POST",
+      employer.token,
+    );
+  assert.equal(
+    (await verifyCompany()).code,
+    400,
+    "email perusahaan belum diisi",
+  );
+  await call(
+    "/companies/" + companyId,
+    { email: "karier.perusahaan@gmail.com" },
+    "PUT",
+    employer.token,
+  );
+  const gratisan = await verifyCompany();
+  assert.equal(gratisan.code, 400);
+  assert.match(gratisan.body.message, /gratisan/);
+  await call(
+    "/companies/" + companyId,
+    { email: "karier@perusahaan-uji.example" },
+    "PUT",
+    employer.token,
+  );
+  assert.equal((await verifyCompany()).code, 202);
+  const companyRequest = (
+    await sandbox.pool.query(
+      "SELECT id,email,user_id FROM email_verification_requests WHERE company_id=$1 AND used_at IS NULL AND invalidated_at IS NULL",
+      [companyId],
+    )
+  ).rows[0];
+  assert.equal(companyRequest.email, "karier@perusahaan-uji.example");
+  // Publisher dan consumer mengirim tautannya ke email perusahaan, bukan email akun.
+  const before = sent.length,
+    companyMails = [];
+  await publisher.dispatch(channel);
+  for (const message of sent.slice(before).filter((m) => m.queue === "verify"))
+    await consumer.notifyVerification(message, {
+      sendMail: async (m) => companyMails.push(m),
+    });
+  const companyMail = companyMails.find(
+    (m) => m.to === "karier@perusahaan-uji.example",
+  );
+  assert.ok(companyMail, "email verifikasi perusahaan terkirim");
+  assert.equal(
+    companyMail.subject,
+    "Verifikasi email resmi perusahaan di OpenJob",
+  );
+  assert.match(companyMail.text, /New Company/);
+  const companyToken = new URLSearchParams(
+    new URL(companyMail.text.match(/http[^\s]+/)[0]).hash.split("?")[1],
+  ).get("token");
+  assert.equal(
+    companyToken,
+    tokens.tokenFor(companyRequest.id, "email-verification"),
+  );
+  // Mengganti email akun perekrut tidak membatalkan permintaan milik perusahaan.
+  const confirmed = await call("/email-verifications/confirm", {
+    token: companyToken,
+  });
+  assert.equal(confirmed.code, 200);
+  assert.match(confirmed.body.message, /perusahaan/);
+  assert.ok(
+    (await call("/companies/" + companyId, null, "GET")).body.data
+      .email_verified_at,
+  );
+  assert.equal(
+    (await call("/email-verifications/confirm", { token: companyToken })).code,
+    400,
+    "tautan hanya sekali pakai",
+  );
+  // Email diganti: tanda verifikasi dicabut.
+  await call(
+    "/companies/" + companyId,
+    { email: "hr@perusahaan-uji.example" },
+    "PUT",
+    employer.token,
+  );
+  assert.equal(
+    (await call("/companies/" + companyId, null, "GET")).body.data
+      .email_verified_at,
+    null,
+  );
   const saved = process.env.PASSWORD_RESET_KEY;
   delete process.env.PASSWORD_RESET_KEY;
   const noConfig = await call("/users", {

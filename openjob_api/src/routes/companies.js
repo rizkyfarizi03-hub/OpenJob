@@ -7,6 +7,7 @@ const { identity, roles } = require("../middlewares/access");
 const cachedResponse = require("../cachedResponse");
 const scope = require("../cacheScope");
 const multer = require("multer");
+const verification = require("../verificationRequests");
 const LOGO_BYTES = 512 * 1024;
 const logoUpload = multer({
   storage: multer.memoryStorage(),
@@ -191,6 +192,70 @@ router.put("/:id", ...employer, async (req, res, next) => {
     res.json({ status: "success", message: "Perusahaan diperbarui" });
   } catch (e) {
     next(e);
+  }
+});
+// Kirim tautan verifikasi ke email resmi perusahaan.
+router.post("/:id/email-verification", ...employer, async (req, res, next) => {
+  let db;
+  try {
+    db = await pool.connect();
+    await db.query("BEGIN");
+    const abort = async (code, message) => {
+      await db.query("ROLLBACK");
+      return fail(res, code, message);
+    };
+    const { rows } = await db.query(
+      "SELECT id,email,email_verified_at FROM companies WHERE id=$1 AND owner_id=$2 FOR UPDATE",
+      [req.params.id, req.userId],
+    );
+    const company = rows[0];
+    if (!company)
+      return await abort(
+        404,
+        "Perusahaan tidak ditemukan atau bukan milik Anda",
+      );
+    if (!company.email)
+      return await abort(400, "Isi email resmi perusahaan terlebih dahulu.");
+    if (company.email_verified_at) {
+      await db.query("COMMIT");
+      return res.json({
+        status: "success",
+        message: "Email resmi perusahaan sudah terverifikasi.",
+      });
+    }
+    if (verification.isFreeMail(company.email))
+      return await abort(
+        400,
+        "Email gratisan (Gmail, Yahoo, dan sejenisnya) tidak bisa diverifikasi sebagai email resmi. Gunakan email dengan domain perusahaan.",
+      );
+    if (
+      !verification.configured() ||
+      (process.env.OPENJOB_DEMO === "1" &&
+        process.env.OPENJOB_DEMO_MAIL !== "1")
+    )
+      return await abort(
+        503,
+        "Pengiriman email verifikasi belum tersedia. Silakan coba lagi nanti.",
+      );
+    const recent = await db.query(
+      "SELECT id FROM email_verification_requests WHERE company_id=$1 AND email=$2 AND created_at>NOW()-INTERVAL '1 minute' LIMIT 1",
+      [company.id, company.email],
+    );
+    if (!recent.rowCount)
+      await verification.enqueueCompany(db, company, req.userId);
+    await db.query("COMMIT");
+    res.status(202).json({
+      status: "success",
+      message:
+        "Tautan verifikasi dikirim ke " +
+        company.email +
+        ". Buka email itu dan klik tautannya. Tautan berlaku 24 jam.",
+    });
+  } catch (e) {
+    if (db) await db.query("ROLLBACK").catch(() => {});
+    next(e);
+  } finally {
+    db?.release();
   }
 });
 router.delete("/:id", ...employer, async (req, res, next) => {

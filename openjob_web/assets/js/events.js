@@ -341,7 +341,19 @@ document.addEventListener("click", async (event) => {
         },
       );
     else if (action === "job-form") await openJobForm(id);
-    else if (action === "delete-job") {
+    else if (action === "verify-company-email") {
+      button.disabled = true;
+      try {
+        const result = await send(
+          "/companies/" + id + "/email-verification",
+          "POST",
+          {},
+        );
+        toast(result.message || "Tautan verifikasi dikirim.");
+      } finally {
+        button.disabled = false;
+      }
+    } else if (action === "delete-job") {
       const j = state.jobs.find((x) => x.id === id);
       await confirmAction(
         "Hapus lowongan?",
