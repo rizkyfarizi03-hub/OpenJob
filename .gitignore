@@ -1,5 +1,3 @@
 node_modules/
 .env
 *.zip
-infra/vercel/public/
-.vercel/

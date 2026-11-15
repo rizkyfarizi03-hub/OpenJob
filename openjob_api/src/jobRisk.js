@@ -221,18 +221,11 @@ async function check(jobId) {
   return result;
 }
 
-// Di Vercel, api/index.js mengganti ini dengan waitUntil agar pemeriksaan selesai
-// setelah respons dikirim.
-let defer = (promise) => promise;
+// Berjalan di belakang layar setelah respons dikirim; kegagalan hanya dicatat.
 function schedule(jobId) {
-  return defer(
-    check(jobId).catch((e) =>
-      console.error("Pemeriksaan lowongan gagal:", e.message),
-    ),
+  return check(jobId).catch((e) =>
+    console.error("Pemeriksaan lowongan gagal:", e.message),
   );
 }
-const useDefer = (fn) => {
-  defer = fn;
-};
 
-module.exports = { rules, assess, check, schedule, useDefer, RULES };
+module.exports = { rules, assess, check, schedule, RULES };

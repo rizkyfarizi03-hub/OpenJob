@@ -5,7 +5,7 @@ const { randomUUID } = require("crypto");
 const pool = require("./database");
 
 // CV disimpan di folder (bawaan) atau di tabel document_files. Mode database dipakai
-// pada hosting tanpa disk permanen seperti Vercel.
+// pada hosting tanpa disk permanen.
 const inDatabase = process.env.OPENJOB_DOCUMENT_STORAGE === "database";
 const directory =
   process.env.OPENJOB_UPLOAD_DIRECTORY ||

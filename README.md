@@ -2,8 +2,6 @@
 
 Platform lowongan kerja dengan dua peran: pelamar mencari lowongan dan melamar dengan CV, perekrut memasang lowongan dan mengelola proses seleksi. Proyek ini berawal dari submission kelas Belajar Fundamental Back-End dengan JavaScript (Dicoding), lalu dikembangkan menjadi website lengkap.
 
-**Demo:** https://openjob-virid.vercel.app — masuk dengan akun contoh di halaman Masuk. Demo berjalan di Vercel dan Neon tanpa RabbitMQ dan Redis; arsitektur lengkap dijalankan secara lokal (lihat di bawah).
-
 ## Fitur
 
 **Pelamar**
@@ -37,13 +35,9 @@ Browser ──► openjob_api (Express) ──► PostgreSQL
 | `openjob_api` | REST API, publisher RabbitMQ, dan penyaji frontend |
 | `openjob_consumer` | Worker terpisah yang mengirim email dari antrean |
 | `openjob_web` | Frontend HTML, CSS, dan JavaScript tanpa proses build |
-| `api/index.js` | Pintu masuk Vercel: API dan pengirim email dalam satu fungsi |
-| `infra/` | Skrip build Vercel (`infra/vercel`) |
 | `docs/` | Panduan menjalankan, deploy, pengujian, dan backup |
 
 API dan consumer adalah dua aplikasi Node.js independen. Keduanya tidak saling mengimpor kode dan hanya berbagi database serta broker.
-
-Untuk demo online, `api/index.js` menyusun API dan fungsi kirim email consumer dalam satu fungsi Vercel tanpa RabbitMQ dan Redis, dengan CV disimpan di PostgreSQL. Penjelasannya ada di [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md).
 
 Beberapa keputusan teknis:
 
@@ -96,12 +90,10 @@ npm install
 npm run format
 npm run lint
 npm run test:ui       # alur pelamar dan perekrut di jsdom, butuh npm ci di openjob_api
-npm run test:vercel   # mode Vercel dengan PostgreSQL dan SMTP tiruan
 ```
 
 ## Batasan
 
-- Demo online belum mengirim email, jadi akun baru di sana belum bisa diverifikasi. Gunakan akun contoh.
 - Token sesi disimpan di `sessionStorage`; cookie HttpOnly perlu dipertimbangkan sebelum dipublikasikan.
 - Pembatasan percobaan login dan reset password disimpan di memori proses, sehingga belum cocok untuk lebih dari satu instance API.
 - Belum ada dashboard admin, unggah logo perusahaan, atau penjadwalan wawancara.
@@ -109,6 +101,5 @@ npm run test:vercel   # mode Vercel dengan PostgreSQL dan SMTP tiruan
 ## Dokumentasi lain
 
 - [docs/MENJALANKAN-OPENJOB.md](docs/MENJALANKAN-OPENJOB.md): konfigurasi dan cara menjalankan tiap mode.
-- [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md): deploy demo publik ke Vercel.
 - [docs/WEBSITE.md](docs/WEBSITE.md): panduan website, fitur, kontrak API, dan pengujian.
 - [docs/RIWAYAT-PERUBAHAN.md](docs/RIWAYAT-PERUBAHAN.md): catatan perbaikan dan fitur per tanggal.

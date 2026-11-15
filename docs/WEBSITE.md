@@ -139,4 +139,4 @@ Tes website menggunakan PGlite, port HTTP acak, serta upload sementara, tanpa Po
 
 ## Dokumen terkait
 
-- [RIWAYAT-PERUBAHAN.md](RIWAYAT-PERUBAHAN.md): catatan perbaikan dan fitur per tanggal, termasuk cache Redis, lupa password, verifikasi email, dan mode Vercel.
+- [RIWAYAT-PERUBAHAN.md](RIWAYAT-PERUBAHAN.md): catatan perbaikan dan fitur per tanggal, termasuk cache Redis, lupa password, verifikasi email.

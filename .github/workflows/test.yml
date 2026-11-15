@@ -36,5 +36,3 @@ jobs:
         run: npm test --prefix openjob_consumer
       - name: Tes tampilan
         run: npm run test:ui
-      - name: Tes mode Vercel
-        run: npm run test:vercel
