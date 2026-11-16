@@ -37,3 +37,46 @@ async function adminCategories() {
     true,
   );
 }
+// Laporan lowongan dari pengguna, terbaru di atas.
+async function adminReports() {
+  const d = await api("/jobs/reports");
+  const reasonText = Object.fromEntries(REPORT_REASONS);
+  return workspace(
+    heading(
+      "Laporan Lowongan",
+      "Lowongan yang dilaporkan pengguna. Buka lowongannya untuk menilai, lalu hubungi perekrut atau tutup lowongan bila perlu.",
+      "ADMINISTRATOR",
+    ) +
+      (d.reports.length
+        ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Alasan</th><th>Keterangan</th><th>Pelapor</th><th>Waktu</th></tr></thead><tbody>' +
+          d.reports
+            .map(
+              (r) =>
+                "<tr><td><strong>" +
+                link("#/jobs/" + r.job_id, esc(r.job_title), "") +
+                "</strong><small>" +
+                esc(r.company_name) +
+                " · " +
+                r.job_report_count +
+                " laporan</small>" +
+                riskTag(r) +
+                "</td><td>" +
+                esc(reasonText[r.reason] || r.reason) +
+                "</td><td>" +
+                esc(r.note || "—") +
+                "</td><td>" +
+                esc(r.reporter_name) +
+                "</td><td>" +
+                dateTime(r.created_at) +
+                "</td></tr>",
+            )
+            .join("") +
+          "</tbody></table></div>"
+        : empty(
+            "Belum ada laporan",
+            "Laporan dari pengguna akan muncul di sini.",
+          )),
+    "admin/reports",
+    true,
+  );
+}

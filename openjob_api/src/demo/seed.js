@@ -6,6 +6,7 @@ const { companies, roles, applicants, recruiters } = require("./content");
 const { logoPng, cvPdf } = require("./assets");
 const store = require("../documentStore");
 const B = require("./build");
+const perusahaan = require("../ai/periksaPerusahaan");
 
 // Sembilan lowongan awal tetap memakai ID lama karena dirujuk oleh pengujian.
 const original = [
@@ -125,6 +126,13 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
         email: logo ? "karier@" + id + ".example" : null,
         email_verified_at: logo ? createdAt : null,
       });
+      // Perusahaan contoh langsung diberi hasil penilaian aturan.
+      const row = companyRows.at(-1);
+      const nilai = perusahaan.rules(row);
+      row.risk_level = nilai.level;
+      row.risk_reasons = JSON.stringify(nilai.reasons);
+      row.risk_source = "aturan";
+      row.risk_checked_at = createdAt;
       if (logo)
         logoRows.push({
           company_id: id,
@@ -266,6 +274,10 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       "website",
       "email",
       "email_verified_at",
+      "risk_level",
+      "risk_reasons",
+      "risk_source",
+      "risk_checked_at",
     ],
     companyRows,
   );

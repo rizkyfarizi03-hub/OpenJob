@@ -8,6 +8,7 @@ const cachedResponse = require("../cachedResponse");
 const scope = require("../cacheScope");
 const multer = require("multer");
 const verification = require("../verificationRequests");
+const perusahaan = require("../ai/periksaPerusahaan");
 const LOGO_BYTES = 512 * 1024;
 const logoUpload = multer({
   storage: multer.memoryStorage(),
@@ -45,7 +46,7 @@ const schema = Joi.object({
     .allow("", null),
 });
 const PUBLIC =
-  "id,name,location,description,logo_updated_at,website,email,email_verified_at";
+  "id,name,location,description,logo_updated_at,website,email,email_verified_at,risk_level,risk_reasons,risk_source";
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 router.get("/mine", ...employer, async (req, res, next) => {
@@ -146,6 +147,7 @@ router.post("/", ...employer, async (req, res, next) => {
         req.userId,
       ],
     );
+    perusahaan.schedule(id);
     res.status(201).json({ status: "success", data: { id } });
   } catch (e) {
     // Satu akun perekrut hanya mengelola satu perusahaan.
@@ -189,6 +191,7 @@ router.put("/:id", ...employer, async (req, res, next) => {
     if (!result.rowCount)
       return fail(res, 404, "Perusahaan tidak ditemukan atau bukan milik Anda");
     await scope.companyChanged(req.params.id, req.userId);
+    perusahaan.schedule(req.params.id);
     res.json({ status: "success", message: "Perusahaan diperbarui" });
   } catch (e) {
     next(e);

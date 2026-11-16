@@ -142,6 +142,7 @@ router.post("/confirm", async (req, res, next) => {
       db.release();
       db = undefined;
       await scope.companyChanged(companyId, company.rows[0].owner_id);
+      require("../ai/periksaPerusahaan").schedule(companyId);
       res.set("Cache-Control", "no-store");
       return res.json({
         status: "success",

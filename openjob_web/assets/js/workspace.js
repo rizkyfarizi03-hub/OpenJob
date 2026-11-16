@@ -3,7 +3,10 @@
 function workspace(content, section, employer = false, notice = true) {
   const isAdmin = state.user?.role === "admin";
   const adminLinks = isAdmin
-    ? [["admin/categories", "tag", "Kategori Lowongan"]]
+    ? [
+        ["admin/categories", "tag", "Kategori Lowongan"],
+        ["admin/reports", "file", "Laporan Lowongan"],
+      ]
     : [];
   const links = employer
     ? [

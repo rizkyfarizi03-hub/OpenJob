@@ -146,7 +146,9 @@ async function check(jobId) {
     `SELECT j.id, j.owner_id, j.title, j.description, j.location_type,
        j.experience_level, j.salary_max,
        c.name AS company_name, c.description AS company_description,
-       c.logo_updated_at IS NOT NULL AS has_logo
+       c.logo_updated_at IS NOT NULL AS has_logo, c.id AS company_id,
+       c.risk_level AS company_risk_level,
+       (SELECT COUNT(*)::int FROM job_reports r WHERE r.job_id=j.id) AS report_count
      FROM jobs j JOIN companies c ON c.id=j.company_id WHERE j.id=$1`,
     [jobId],
   );
@@ -167,6 +169,8 @@ async function check(jobId) {
     ],
   );
   await scope().jobChanged(job.id, job.owner_id);
+  // Hasil lowongan ikut menentukan penilaian perusahaannya.
+  await require("./periksaPerusahaan").schedule(job.company_id);
   return result;
 }
 

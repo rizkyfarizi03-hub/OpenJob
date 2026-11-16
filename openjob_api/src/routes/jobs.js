@@ -15,7 +15,7 @@ const fields = `j.id,j.owner_id,j.company_id,j.category_id,j.title,j.description
  CASE WHEN j.is_salary_visible THEN j.salary_min ELSE NULL END AS salary_min,
  CASE WHEN j.is_salary_visible THEN j.salary_max ELSE NULL END AS salary_max,
  c.name AS company_name,c.description AS company_description,c.logo_updated_at AS company_logo_updated_at,
- c.website AS company_website,c.email AS company_email,c.email_verified_at AS company_email_verified_at,cat.name AS category_name`;
+ c.website AS company_website,c.email AS company_email,c.email_verified_at AS company_email_verified_at,c.risk_level AS company_risk_level,cat.name AS category_name`;
 const from =
   "FROM jobs j JOIN companies c ON c.id=j.company_id JOIN categories cat ON cat.id=j.category_id";
 const schema = Joi.object({
@@ -138,6 +138,68 @@ async function list(req, res, next) {
     next(e);
   }
 }
+// Laporan lowongan dari pengguna, untuk ditinjau admin.
+const REPORT_REASONS = [
+  "minta_bayaran",
+  "data_pribadi",
+  "perusahaan_palsu",
+  "pekerjaan_ilegal",
+  "tidak_sesuai",
+  "lainnya",
+];
+router.get(
+  "/reports",
+  verify,
+  identity,
+  roles("admin"),
+  async (req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT r.id, r.reason, r.note, r.created_at, r.job_id, j.title AS job_title,
+           j.status AS job_status, j.risk_level, c.id AS company_id, c.name AS company_name,
+           u.name AS reporter_name,
+           (SELECT COUNT(*)::int FROM job_reports x WHERE x.job_id=r.job_id) AS job_report_count
+         FROM job_reports r JOIN jobs j ON j.id=r.job_id JOIN companies c ON c.id=j.company_id
+         JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 200`,
+      );
+      res.set("Cache-Control", "no-store");
+      res.json({ status: "success", data: { reports: rows } });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+router.post("/:id/reports", verify, identity, async (req, res, next) => {
+  try {
+    const { error, value } = Joi.object({
+      reason: Joi.string()
+        .valid(...REPORT_REASONS)
+        .required(),
+      note: Joi.string().trim().max(1000).allow("").default(""),
+    }).validate(req.body);
+    if (error) return fail(res, 400, "Pilih alasan laporan yang tersedia");
+    const job = await pool.query("SELECT owner_id FROM jobs WHERE id=$1", [
+      req.params.id,
+    ]);
+    if (!job.rowCount) return fail(res, 404, "Lowongan tidak ditemukan");
+    if (job.rows[0].owner_id === req.userId)
+      return fail(res, 400, "Anda tidak bisa melaporkan lowongan sendiri");
+    await pool.query(
+      "INSERT INTO job_reports(id,job_id,user_id,reason,note) VALUES($1,$2,$3,$4,$5)",
+      [randomUUID(), req.params.id, req.userId, value.reason, value.note],
+    );
+    // Laporan ikut dihitung saat lowongan diperiksa ulang.
+    jobRisk.schedule(req.params.id);
+    res.status(201).json({
+      status: "success",
+      message: "Terima kasih. Laporan Anda akan ditinjau.",
+    });
+  } catch (e) {
+    if (e.code === "23505")
+      return fail(res, 409, "Anda sudah melaporkan lowongan ini");
+    next(e);
+  }
+});
 router.get("/", list);
 router.get("/company/:companyId", list);
 router.get("/category/:categoryId", list);

@@ -32,6 +32,31 @@ function companyContact(c, owner = false) {
     "</dl>"
   );
 }
+// Hasil penilaian otomatis profil perusahaan, memakai label yang sama dengan lowongan.
+function companyRiskNotice(c) {
+  if (!RISK_LABELS[c.risk_level]) return "";
+  const reasons = Array.isArray(c.risk_reasons) ? c.risk_reasons : [];
+  const flagged = c.risk_level !== "rendah";
+  return (
+    '<div class="notice risk ' +
+    c.risk_level +
+    '"><strong>' +
+    (c.risk_level === "tinggi"
+      ? "Waspada: profil perusahaan ini menunjukkan tanda bahaya"
+      : c.risk_level === "sedang"
+        ? "Ada hal yang perlu diperjelas dari perusahaan ini"
+        : "Pemeriksaan otomatis tidak menemukan tanda bahaya pada perusahaan ini") +
+    "</strong>" +
+    (flagged && reasons.length
+      ? "<ul>" +
+        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+        "</ul>"
+      : "") +
+    "<small>Penilaian otomatis dari data yang diisi perusahaan, bukan jaminan. Cocokkan dengan situs dan email resmi perusahaan sebelum melamar. Diperiksa dengan " +
+    riskSource(c) +
+    ".</small></div>"
+  );
+}
 async function companies(id, params = new URLSearchParams()) {
   if (id) {
     const q = new URLSearchParams({
@@ -66,6 +91,7 @@ async function companies(id, params = new URLSearchParams()) {
       esc(c.description || "Belum ada deskripsi perusahaan.") +
       "</p>" +
       companyContact(c) +
+      companyRiskNotice(c) +
       '</section><div class="section-head"><h2>Lowongan aktif</h2></div><div class="job-grid">' +
       (d.jobs.length
         ? d.jobs.map(card).join("")

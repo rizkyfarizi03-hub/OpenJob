@@ -88,6 +88,18 @@ Di tampilan, tiga labelnya adalah **Bahaya**, **Sedang**, dan **Tidak ada tanda 
 
 Pada tier gratis Gemini, teks yang dikirim dapat dipakai Google untuk meningkatkan layanannya, jadi jangan pakai tier gratis untuk data yang sensitif.
 
+## Profil perusahaan dan penilaiannya
+
+Satu akun perekrut mengelola satu perusahaan. Profilnya berisi nama, lokasi, deskripsi, logo, website, dan email resmi. Lowongan otomatis dipasang atas nama perusahaan akun itu.
+
+Email resmi diverifikasi lewat tautan yang dikirim ke alamat tersebut (`POST /api/companies/:id/email-verification`), memakai tabel dan antrean yang sama dengan verifikasi email akun. Email gratisan seperti Gmail tidak bisa diverifikasi sebagai email resmi. Mengganti email mencabut tanda Terverifikasi.
+
+Profil perusahaan dinilai otomatis oleh `openjob_api/src/ai/periksaPerusahaan.js` setiap kali dibuat, diubah, atau lowongannya selesai diperiksa. Aturannya: profil sangat minim, email gratisan, domain email berbeda dengan website, nama menyerupai instansi besar tanpa email terverifikasi, lowongan berlabel Bahaya, dan lowongan yang banyak dilaporkan. Gemini menambahkan penilaian bila `GEMINI_API_KEY` diisi, dengan instruksi di `openjob_api/src/ai/aturan/pemeriksaan-perusahaan.md`. Hasilnya tampil di halaman perusahaan, halaman lowongan, dan Profil Perusahaan milik perekrut.
+
+## Laporan lowongan
+
+Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Sedang. Admin melihat semua laporan di menu Laporan Lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan.
+
 ## Aturan proses dan privasi
 
 - Lamaran baru wajib memakai CV milik pelamar dan lowongan berstatus `open`; satu pelamar hanya dapat mengirim satu lamaran per lowongan.

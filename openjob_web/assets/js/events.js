@@ -205,6 +205,18 @@ document.addEventListener("submit", async (event) => {
           : "Status lamaran diperbarui",
       );
       await route();
+    } else if (type === "report-job") {
+      if (!data.reason) throw Error("Pilih alasan laporan");
+      const result = await send(
+        "/jobs/" + form.dataset.id + "/reports",
+        "POST",
+        {
+          reason: data.reason,
+          note: data.note || "",
+        },
+      );
+      dialog.close();
+      toast(result.message || "Laporan terkirim");
     } else if (type === "category") {
       await send(
         "/categories" + (form.dataset.id ? "/" + form.dataset.id : ""),
@@ -341,7 +353,13 @@ document.addEventListener("click", async (event) => {
         },
       );
     else if (action === "job-form") await openJobForm(id);
-    else if (action === "verify-company-email") {
+    else if (action === "report-job") {
+      if (!state.user) {
+        location.hash = "#/login?next=" + encodeURIComponent("/jobs/" + id);
+        return;
+      }
+      reportForm(id);
+    } else if (action === "verify-company-email") {
       button.disabled = true;
       try {
         const result = await send(

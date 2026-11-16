@@ -85,6 +85,9 @@ async function employer(section, params = new URLSearchParams()) {
                   esc(x.description || "Belum ada deskripsi perusahaan.") +
                   "</p>" +
                   companyContact(x, true) +
+                  '<h3 class="sub-title">Penilaian otomatis</h3><div class="risk-cell">' +
+                  riskDetail(x) +
+                  '</div><p class="tiny muted">Lengkapi deskripsi, website, dan email resmi yang terverifikasi agar perusahaan lebih dipercaya pelamar. Penilaian diperbarui setiap kali profil diubah.</p>' +
                   link(
                     "#/companies/" + x.id,
                     "Lihat profil publik " + icon("arrow"),

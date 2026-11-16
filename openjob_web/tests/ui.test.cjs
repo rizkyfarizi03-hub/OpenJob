@@ -353,6 +353,32 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     text(".results-head").startsWith(above + " lowongan"),
     text(".results-head"),
   );
+  // Pelamar melaporkan lowongan, dan melihat website serta email resmi perusahaan.
+  await go("#/jobs/demo-job-1");
+  assert.ok(
+    text(".notice.risk").includes("cocokkan dengan situs dan email resmi"),
+  );
+  assert.ok(text(".company-contact").includes("studio-ruang.example"));
+  assert.ok(text(".company-contact").includes("Terverifikasi"));
+  $("[data-action=report-job]").click();
+  await until(
+    () => text("#dialog-title") === "Laporkan lowongan",
+    "report dialog",
+  );
+  $("#reason").value = "minta_bayaran";
+  fill("#note", "Diminta transfer biaya seragam.");
+  $("[data-form=report-job]").requestSubmit();
+  await until(() => !$("#dialog").hasAttribute("open"), "report sent");
+  assert.equal(
+    (
+      await sb.pool.query(
+        "SELECT reason FROM job_reports WHERE job_id='demo-job-1' AND user_id='demo-applicant'",
+      )
+    ).rows[0].reason,
+    "minta_bayaran",
+  );
+  await go("#/companies/studio-ruang");
+  assert.ok(text(".notice.risk").includes("tidak menemukan tanda bahaya"));
   ok("status timeline, salary sort and filter");
 
   // 8. seeded recruiter is unaffected
@@ -396,6 +422,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     (await sb.pool.query("SELECT 1 FROM jobs WHERE id='job-hapus'")).rowCount,
     0,
   );
+  // Profil Perusahaan: satu perusahaan, dengan penilaian otomatis.
+  await go("#/employer/company");
+  assert.equal(text("#main h1"), "Profil Perusahaan");
+  assert.equal($$("#main section.panel").length, 1);
+  assert.ok(text("#main section.panel").includes("Orbit Labs"));
+  assert.ok(text("#main section.panel").includes("Penilaian otomatis"));
   await go("#/account/profile");
   assert.equal($$(".password-toggle").length, 2);
   ok("existing recruiter flows");

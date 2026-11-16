@@ -35,7 +35,11 @@ async function route() {
           ),
           "account",
         );
-      else html = await adminCategories();
+      else
+        html =
+          parts[1] === "reports"
+            ? await adminReports()
+            : await adminCategories();
     } else if (parts[0] === "employer" && state.user.role === "user")
       html = workspace(
         empty(

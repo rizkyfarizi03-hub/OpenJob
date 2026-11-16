@@ -367,7 +367,13 @@ async function jobDetail(id) {
     esc(j.description) +
     '</div></article><section class="panel"><h2>Tentang ' +
     esc(j.company_name) +
-    '</h2><p class="detail-description">' +
+    "</h2>" +
+    (j.company_risk_level && j.company_risk_level !== "rendah"
+      ? '<p class="company-risk">Penilaian perusahaan: ' +
+        riskTag({ risk_level: j.company_risk_level }) +
+        "</p>"
+      : "") +
+    '<p class="detail-description">' +
     esc(j.company_description || "Informasi perusahaan belum ditambahkan.") +
     "</p>" +
     companyContact({
@@ -410,6 +416,12 @@ async function jobDetail(id) {
         (state.bookmarks.has(j.id) ? "Tersimpan" : "Simpan Lowongan") +
         "</button>"
       : "") +
-    '</div></div><div class="notice">Jaga informasi pribadi Anda. Proses lamaran dilakukan melalui akun OpenJob.</div></aside></div></div>'
+    '</div></div><div class="notice">Jaga informasi pribadi Anda. Proses lamaran dilakukan melalui akun OpenJob.</div>' +
+    (state.user?.id === j.owner_id
+      ? ""
+      : '<p class="report-link"><button type="button" class="text-link" data-action="report-job" data-id="' +
+        esc(j.id) +
+        '">Laporkan lowongan ini</button></p>') +
+    "</aside></div></div>"
   );
 }

@@ -10,6 +10,35 @@ function showDialog(t, html) {
     html;
   if (!dialog.open) dialog.showModal();
 }
+// Alasan laporan lowongan; kuncinya sama dengan yang diterima server.
+const REPORT_REASONS = [
+  ["minta_bayaran", "Meminta biaya, transfer, atau deposit"],
+  ["data_pribadi", "Meminta data pribadi berlebihan"],
+  ["perusahaan_palsu", "Mengatasnamakan perusahaan atau instansi lain"],
+  [
+    "pekerjaan_ilegal",
+    "Pekerjaan ilegal (judi online, pinjol ilegal, dan sejenisnya)",
+  ],
+  ["tidak_sesuai", "Isi lowongan tidak sesuai atau menyesatkan"],
+  ["lainnya", "Lainnya"],
+];
+function reportForm(id) {
+  showDialog(
+    "Laporkan lowongan",
+    '<p class="muted">Laporan Anda membantu melindungi pencari kerja lain. Identitas pelapor tidak ditampilkan ke perekrut.</p><form data-form="report-job" data-id="' +
+      esc(id) +
+      '">' +
+      select("reason", "Alasan", REPORT_REASONS, "", "Pilih alasan…") +
+      area(
+        "note",
+        "Keterangan tambahan (opsional)",
+        "",
+        'maxlength="1000" placeholder="Contoh: saya diminta transfer biaya seragam lewat WhatsApp."',
+      ) +
+      formError +
+      '<button class="btn full">Kirim Laporan</button></form>',
+  );
+}
 function categoryForm(id, name = "") {
   showDialog(
     id ? "Edit Kategori" : "Tambah Kategori Baru",
