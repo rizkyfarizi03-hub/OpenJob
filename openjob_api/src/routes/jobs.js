@@ -351,12 +351,14 @@ router.delete("/:id", ...employer, async (req, res, next) => {
     // Bookmark ikut terhapus bersama lowongan, jadi catat pemiliknya sebelum DELETE.
     const saved = await scope.accountsRelatedTo("job", req.params.id);
     const result = await pool.query(
-      "DELETE FROM jobs WHERE id=$1 AND owner_id=$2 RETURNING id",
+      "DELETE FROM jobs WHERE id=$1 AND owner_id=$2 RETURNING id,company_id",
       [req.params.id, req.userId],
     );
     if (!result.rowCount)
       return fail(res, 404, "Lowongan tidak ditemukan atau bukan milik Anda");
     await scope.invalidateAccounts(...saved);
+    // Lowongan yang dihapus tidak lagi ikut dihitung dalam penilaian perusahaan.
+    require("../ai/periksaPerusahaan").schedule(result.rows[0].company_id);
     res.json({ status: "success", message: "Lowongan dihapus" });
   } catch (e) {
     if (["23503", "23001"].includes(e.code))

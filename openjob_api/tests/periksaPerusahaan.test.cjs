@@ -168,6 +168,46 @@ test("perusahaan dinilai otomatis, dan laporan lowongan tercatat untuk admin", a
   assert.ok(dilaporkan.risk_reasons.some((r) => /Dilaporkan/.test(r)));
   await waitFor("/companies/" + company, (c) => c.risk_level === "sedang");
 
+  // Lowongan berbahaya menaikkan penilaian perusahaan; setelah dihapus, penilaian pulih.
+  const lain = await account("PemilikLain", "employer");
+  const perusahaanLain = (
+    await call(
+      "/companies",
+      "POST",
+      { name: "CV Lain", location: "Bogor", description: lengkap.description },
+      lain.token,
+    )
+  ).body.data.id;
+  const berbahaya = (
+    await call(
+      "/jobs",
+      "POST",
+      {
+        category_id: "category-admin",
+        title: "Admin Online",
+        description:
+          "Kerja dari rumah sebagai admin online. Pelamar wajib transfer biaya pendaftaran ke rekening panitia sebelum mulai.",
+        job_type: "full-time",
+        experience_level: "entry",
+        location_type: "remote",
+      },
+      lain.token,
+    )
+  ).body.data.id;
+  await waitFor("/jobs/" + berbahaya, (j) => j.risk_level === "tinggi");
+  await waitFor(
+    "/companies/" + perusahaanLain,
+    (c) => c.risk_level === "sedang",
+  );
+  assert.equal(
+    (await call("/jobs/" + berbahaya, "DELETE", null, lain.token)).code,
+    200,
+  );
+  await waitFor(
+    "/companies/" + perusahaanLain,
+    (c) => c.risk_level === "rendah",
+  );
+
   // Hanya admin yang bisa melihat daftar laporan, dan email pelapor tidak ikut dikirim.
   assert.equal(
     (await call("/jobs/reports", "GET", null, pelapor[0].token)).code,
