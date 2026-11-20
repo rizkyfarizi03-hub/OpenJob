@@ -55,6 +55,24 @@ test("aturan kata kunci: penipuan terdeteksi, lowongan wajar tidak", () => {
   assert.ok(easy.reasons.length >= 1);
 });
 
+test("aturan kata kunci: kalimat penyangkalan tidak menutupi permintaan uang", () => {
+  const { rules } = require("../src/ai/periksaLowongan");
+  for (const text of [
+    "Gratis makan siang, biaya pelatihan Rp500 ribu transfer ke rekening koordinator.",
+    "Tanpa biaya pendaftaran, cukup setor deposit Rp200 ribu ke rekening panitia.",
+    "Kami tidak memungut biaya apa pun kecuali biaya seragam Rp300 ribu.",
+    "Bebas biaya, tapi wajib bayar uang jaminan 1 juta.",
+  ])
+    assert.equal(rules(text).level, "tinggi", text);
+  for (const text of [
+    "Seluruh proses rekrutmen TIDAK DIPUNGUT BIAYA apa pun.",
+    "Gratis biaya pelatihan dan seragam.",
+    "Rekrutmen ini tanpa biaya pendaftaran.",
+    "Tidak dikenakan biaya pendaftaran maupun biaya pelatihan.",
+  ])
+    assert.equal(rules(text).level, "rendah", text);
+});
+
 test("Gemini: hasil digabung, tidak bisa menurunkan aturan, gagal tetap aman", async (t) => {
   const { assess } = require("../src/ai/periksaLowongan");
   const realFetch = global.fetch;

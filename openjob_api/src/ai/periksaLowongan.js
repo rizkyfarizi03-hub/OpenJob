@@ -9,6 +9,10 @@ const { higher } = require("./tingkat");
 const pool = () => require("../database");
 const scope = () => require("../cacheScope");
 
+// Jenis biaya yang biasa dipakai untuk memeras pelamar.
+const FEES =
+  "pendaftaran|pelatihan|training|administrasi|seragam|medical|medis|tes|ujian|psikotes|akomodasi|pembuatan|aktivasi|visa|pengurusan|keberangkatan";
+
 // [tingkat, alasan, pola]. Pola dicocokkan ke teks huruf kecil.
 const RULES = [
   [
@@ -19,7 +23,9 @@ const RULES = [
   [
     "tinggi",
     "Meminta pelamar membayar biaya (pendaftaran, pelatihan, seragam, tes, atau sejenisnya).",
-    /biaya\s+(pendaftaran|pelatihan|training|administrasi|seragam|medical|medis|tes|ujian|psikotes|akomodasi|pembuatan|aktivasi|visa|pengurusan|keberangkatan)|pelatihan berbayar|psikotes (online )?berbayar/,
+    new RegExp(
+      `biaya\\s+(${FEES})|pelatihan berbayar|psikotes (online )?berbayar`,
+    ),
   ],
   [
     "tinggi",
@@ -67,9 +73,15 @@ const RULES = [
     /foto (seluruh|full|setengah) badan|nomor rekening|kartu keluarga|data diri lengkap|\bkk\b.{0,20}\bktp\b|\bktp\b.{0,20}\bkk\b/,
   ],
 ];
-// Kalimat penyangkalan dihapus dulu, misalnya "TIDAK DIPUNGUT BIAYA".
-const NEGATION =
-  /(tidak|tanpa|bebas|tak)\s+(dipungut|dikenakan|ada|memungut|meminta)?\s*(biaya|bayaran|pungutan)[^.]*|gratis[^.]*/g;
+// Hanya frasa penyangkalannya yang dihapus, misalnya "TIDAK DIPUNGUT BIAYA apa pun"
+// atau "gratis biaya pelatihan dan seragam". Sisa kalimat tetap diperiksa, supaya
+// "tanpa biaya pendaftaran, cukup setor deposit" tetap terdeteksi.
+const FEE_LIST = `(\\s*(,|dan|maupun|atau|serta)\\s*(biaya\\s+)?(${FEES})\\b)*`;
+const NEGATION = new RegExp(
+  `\\b(tidak|tanpa|bebas|tak)\\s+((dipungut|dikenakan|ada|memungut|meminta)\\s+)?(biaya|bayaran|pungutan)(\\s+(apa\\s*pun|sepeser(\\s+pun)?))?(\\s+(${FEES})\\b)?${FEE_LIST}` +
+    `|\\bgratis(\\s+biaya)?(\\s+(${FEES})\\b)?${FEE_LIST}`,
+  "g",
+);
 
 function rules(text) {
   const clean = String(text).toLowerCase().replace(NEGATION, " ");
