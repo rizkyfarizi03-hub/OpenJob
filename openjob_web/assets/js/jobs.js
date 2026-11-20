@@ -68,24 +68,47 @@ function riskDetail(j) {
   if (!RISK_LABELS[j.risk_level])
     return '<small class="muted">Sedang diperiksa…</small>';
   const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
+  // Lowongan tanpa tanda bahaya cukup labelnya; alasan hanya untuk Bahaya dan Sedang.
+  if (j.risk_level === "rendah" || !reasons.length) return riskTag(j);
   return (
     riskTag(j) +
-    (reasons.length
-      ? '<ul class="risk-reasons">' +
-        reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
-        "</ul>"
-      : "<small>Tidak ditemukan tanda penipuan.</small>") +
+    '<ul class="risk-reasons">' +
+    reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+    "</ul>" +
     '<small class="muted">Diperiksa dengan ' +
     riskSource(j) +
     "</small>"
   );
 }
+// Penjelasan label untuk perekrut: satu baris, rinciannya dibuka bila perlu.
 const riskLegend =
-  '<div class="notice risk-legend"><strong>Pemeriksaan otomatis lowongan</strong><ul>' +
-  '<li><span class="tag risk">Bahaya</span> Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah dan lowongan tidak direkomendasikan.</li>' +
+  '<details class="risk-legend"><summary>Setiap lowongan diperiksa otomatis dari tanda penipuan. Apa arti labelnya?</summary><ul>' +
+  '<li><span class="tag risk">Bahaya</span> Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah dan lowongan tidak menerima lamaran.</li>' +
   '<li><span class="tag warn">Sedang</span> Ada hal yang perlu diperjelas, misalnya deskripsi terlalu singkat, janji penghasilan tidak wajar, tautan ke luar situs, atau tawaran kerja luar negeri. Pelamar melihat peringatan kuning.</li>' +
   '<li><span class="tag safe">Tidak ada tanda bahaya</span> Pemeriksaan tidak menemukan tanda penipuan. Ini bukan jaminan; pelamar tetap diminta mengecek sendiri.</li>' +
-  "</ul><small>Setiap kali isi lowongan diubah, lowongan diperiksa ulang secara otomatis. Lowongan tetap tayang apa pun hasilnya.</small></div>";
+  "</ul><p>Setiap kali isi lowongan diubah, lowongan diperiksa ulang.</p></details>";
+// Deskripsi lowongan: baris pendek yang berdiri sendiri dan diikuti isi (misalnya
+// "Tanggung jawab") ditebalkan sebagai sub-judul. Semua teks tetap di-escape.
+function descriptionHtml(text) {
+  const lines = String(text || "").split("\n");
+  return lines
+    .map((line, i) => {
+      const t = line.trim(),
+        next = (lines[i + 1] || "").trim(),
+        prev = i ? lines[i - 1].trim() : "";
+      const isHeading =
+        t.length > 0 &&
+        t.length <= 40 &&
+        !/^[-•*\d]/.test(t) &&
+        !/[.,;:!?]$/.test(t) &&
+        next.length > 0 &&
+        prev.length === 0;
+      return isHeading
+        ? '<strong class="desc-heading">' + esc(t) + "</strong>"
+        : esc(line);
+    })
+    .join("\n");
+}
 // Jumlah orang yang dibutuhkan, bila perekrut mengisinya.
 const openingsText = (j) => Number(j.openings) + " orang";
 const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;
@@ -375,7 +398,7 @@ async function jobDetail(id) {
     "</strong></div></div>" +
     riskNotice(j) +
     '<div class="divider"></div><h2>Tentang pekerjaan ini</h2><div class="detail-description">' +
-    esc(j.description) +
+    descriptionHtml(j.description) +
     '</div></article><section class="panel"><h2>Tentang ' +
     esc(j.company_name) +
     "</h2>" +

@@ -77,10 +77,12 @@ function applicationsTable(items, employer) {
           "</strong><small>" +
           esc(employer ? a.applicant_email : a.company_name) +
           "</small></td>" +
-          (employer ? "<td>" + esc(a.title) + "</td>" : "") +
-          "<td>" +
+          (employer
+            ? '<td data-label="Posisi">' + esc(a.title) + "</td>"
+            : "") +
+          '<td data-label="Tanggal">' +
           date(a.created_at) +
-          "</td><td>" +
+          '</td><td data-label="Status">' +
           statusTag(a.status) +
           '<small class="status-updated">Diperbarui ' +
           esc(dateTime(a.updated_at || a.created_at)) +

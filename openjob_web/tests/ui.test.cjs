@@ -152,6 +152,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     "Belum ada pelamar. Jadilah yang pertama.",
   );
   assert.ok(text(".detail-summary").includes("1 minggu lalu ("));
+  // Sub-judul deskripsi ditebalkan, isi lowongan tetap ditampilkan sebagai teks biasa.
+  assert.ok(
+    $$(".detail-description .desc-heading")
+      .map((el) => el.textContent)
+      .includes("Tanggung jawab"),
+  );
+  assert.equal($(".detail-description li"), null);
   ok("job age and new badge");
   // Label "Tidak ada tanda bahaya" hanya di halaman detail, bukan di kartu.
   await go("#/jobs?title=Frontend");

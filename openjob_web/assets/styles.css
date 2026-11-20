@@ -566,6 +566,24 @@ header {
   overflow-wrap: anywhere;
 }
 /* Penjelasan hasil pemeriksaan di dasbor perekrut. */
+.risk-legend {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  font-size: 14px;
+}
+.risk-legend summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+}
+.risk-legend p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
 .risk-legend ul {
   list-style: none;
   padding: 0;
@@ -598,7 +616,11 @@ header {
 .notice.risk.tinggi {
   background: #fbe9e4;
   border-color: #efc2b5;
+  border-left: 5px solid #a33a22;
   color: #7a2d18;
+}
+.notice.risk.tinggi strong {
+  font-size: 16px;
 }
 .notice.risk.rendah {
   background: #f3f5f0;
@@ -608,6 +630,7 @@ header {
 .notice.risk.sedang {
   background: #fff7e3;
   border-color: #efdcaa;
+  border-left: 5px solid #b8860b;
   color: #6a5210;
 }
 /* Lowongan yang diturunkan admin. */
@@ -783,10 +806,16 @@ footer > span {
 }
 .detail-description {
   white-space: pre-wrap;
-  line-height: 1.9;
-  font-size: 14px;
-  color: #59675e;
+  line-height: 1.8;
+  font-size: 15px;
+  color: #4f5d55;
+  max-width: 70ch;
   overflow-wrap: anywhere;
+}
+.desc-heading {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
 }
 .detail-summary {
   display: grid;
@@ -1754,11 +1783,40 @@ dialog::backdrop {
   .section-head h2 {
     font-size: 24px;
   }
-  .table-wrap {
-    overflow-x: auto;
+  /* Di HP setiap baris tabel menjadi kartu bertumpuk supaya tombol aksi tidak terpotong. */
+  .table-wrap table,
+  .table-wrap tbody,
+  .table-wrap tr,
+  .table-wrap td {
+    display: block;
   }
-  .table-wrap table {
-    min-width: 600px;
+  .table-wrap thead {
+    display: none;
+  }
+  .table-wrap tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .table-wrap tr:last-child {
+    border-bottom: 0;
+  }
+  .table-wrap td {
+    padding: 6px 0;
+    border: 0;
+  }
+  .table-wrap td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .table-wrap .actions {
+    flex-wrap: wrap;
+    padding-top: 6px;
+  }
+  .table-wrap .btn.small {
+    min-height: 40px;
   }
 }
 /* Pengganti style inline, yang diblokir oleh Content-Security-Policy. */

@@ -163,13 +163,13 @@ async function employer(section, params = new URLSearchParams()) {
             esc(x.company_name) +
             ", " +
             esc(x.location_city || label(x.location_type)) +
-            "</small></td><td>" +
+            '</small></td><td data-label="Status">' +
             (x.moderated_at
               ? '<span class="tag risk">Diturunkan admin</span>'
               : statusTag(x.status)) +
-            '</td><td class="risk-cell">' +
+            '</td><td class="risk-cell" data-label="Pemeriksaan">' +
             riskDetail(x) +
-            "</td><td>" +
+            '</td><td data-label="Pelamar">' +
             x.applicant_count +
             '</td><td><div class="actions"><button class="btn secondary small" data-action="job-form" data-id="' +
             esc(x.id) +

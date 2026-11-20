@@ -58,13 +58,13 @@ async function adminReports() {
                 r.job_report_count +
                 " laporan</small>" +
                 riskTag(r) +
-                "</td><td>" +
+                '</td><td data-label="Alasan">' +
                 esc(reasonText[r.reason] || r.reason) +
-                "</td><td>" +
+                '</td><td data-label="Keterangan">' +
                 esc(r.note || "—") +
-                "</td><td>" +
+                '</td><td data-label="Pelapor">' +
                 esc(r.reporter_name) +
-                "</td><td>" +
+                '</td><td data-label="Waktu">' +
                 dateTime(r.created_at) +
                 "</td><td>" +
                 (r.moderated_at
