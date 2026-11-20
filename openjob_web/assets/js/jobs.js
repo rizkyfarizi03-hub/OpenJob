@@ -104,6 +104,9 @@ function card(j, i = 0) {
         icon("bookmark") +
         "</button>"
       : "";
+  const flags =
+    (posted && isNew(posted) ? '<span class="tag new">Baru</span>' : "") +
+    cardRiskTag(j);
   return (
     '<article class="job-card"><div class="card-top">' +
     avatar(j.company_name, i, j.company_id, j.company_logo_updated_at) +
@@ -112,7 +115,7 @@ function card(j, i = 0) {
     "<small>" +
     esc(j.location_city || label(j.location_type)) +
     (posted
-      ? ' · <time datetime="' +
+      ? ', <time datetime="' +
         esc(new Date(posted).toISOString()) +
         '" title="' +
         esc(date(posted)) +
@@ -124,23 +127,24 @@ function card(j, i = 0) {
     b +
     "</div><h3>" +
     link("#/jobs/" + j.id, esc(j.title), "") +
-    '</h3><div class="tags">' +
-    (posted && isNew(posted) ? '<span class="tag new">Baru</span>' : "") +
-    cardRiskTag(j) +
-    '<span class="tag">' +
-    esc(label(j.job_type)) +
-    '</span><span class="tag">' +
-    esc(label(j.experience_level)) +
-    '</span><span class="tag green">' +
-    esc(label(j.location_type)) +
-    "</span>" +
-    (j.openings
-      ? '<span class="tag">Butuh ' + openingsText(j) + "</span>"
-      : "") +
-    '</div><div class="card-bottom"><span class="salary">' +
+    "</h3>" +
+    // Label berwarna hanya untuk hal yang perlu diperhatikan: baru, Bahaya, Sedang.
+    (flags ? '<div class="tags">' + flags + "</div>" : "") +
+    '<p class="job-facts">' +
+    esc(
+      [
+        label(j.job_type),
+        label(j.experience_level),
+        label(j.location_type),
+        j.openings ? "butuh " + openingsText(j) : "",
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ) +
+    '</p><div class="card-bottom"><span class="salary">' +
     esc(salary(j)) +
     "</span>" +
-    link("#/jobs/" + j.id, "Detail " + icon("arrow"), "text-link") +
+    link("#/jobs/" + j.id, "Lihat detail", "text-link") +
     "</div></article>"
   );
 }
@@ -191,7 +195,9 @@ async function home() {
           "</div><div><strong>" +
           esc(c.name) +
           "</strong><span>" +
-          (c.open_jobs ? Number(c.open_jobs) + " lowongan" : "Belum ada lowongan") +
+          (c.open_jobs
+            ? Number(c.open_jobs) + " lowongan"
+            : "Belum ada lowongan") +
           "</span></div></a>",
       )
       .join("") +
@@ -363,8 +369,9 @@ async function jobDetail(id) {
       : "") +
     "<div><span>Dipublikasikan</span><strong>" +
     ago(j.created_at) +
-    " · " +
+    " (" +
     date(j.created_at) +
+    ")" +
     "</strong></div></div>" +
     riskNotice(j) +
     '<div class="divider"></div><h2>Tentang pekerjaan ini</h2><div class="detail-description">' +
@@ -390,7 +397,7 @@ async function jobDetail(id) {
       "Lihat profil perusahaan " + icon("arrow"),
       "text-link",
     ) +
-    '</section></div><aside class="sticky"><div class="panel"><h2>Langkah baru Anda?</h2><p class="muted tiny">Kenali perannya. Siapkan CV terbaik. Mulai perjalanan berikutnya.</p>' +
+    '</section></div><aside class="sticky"><div class="panel"><h2>Lamar posisi ini</h2><p class="muted tiny">Lamaran dikirim lewat akun OpenJob bersama CV pilihan Anda.</p>' +
     (j.status === "open" && j.applicant_count != null
       ? '<p class="applicant-count">' +
         icon("users") +
@@ -417,9 +424,7 @@ async function jobDetail(id) {
               ? '<div class="notice">Gunakan akun pelamar untuk mengirim lamaran.</div>'
               : '<button class="btn full" data-action="apply" data-id="' +
                 esc(j.id) +
-                '">Lamar Sekarang ' +
-                icon("arrow") +
-                "</button>") +
+                '">Lamar Sekarang</button>') +
     (!state.user || state.user.role === "user"
       ? '<button class="btn secondary full" data-action="bookmark" data-id="' +
         esc(j.id) +

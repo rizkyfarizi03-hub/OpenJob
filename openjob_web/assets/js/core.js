@@ -203,11 +203,7 @@ const empty = (t, m, a = "") =>
   a +
   "</div>";
 const heading = (t, d) =>
-  '<div class="page-head"><h1>' +
-  esc(t) +
-  "</h1><p>" +
-  esc(d) +
-  "</p></div>";
+  '<div class="page-head"><h1>' + esc(t) + "</h1><p>" + esc(d) + "</p></div>";
 const field = (n, t, type = "text", v = "", extra = "") =>
   '<div class="field"><label for="' +
   n +
@@ -306,6 +302,6 @@ function renderHeader() {
         ) +
         '<button class="btn ghost user-logout" data-action="logout">Keluar</button>'
       : link("#/login", "Masuk", "text-link") +
-        link("#/register?role=employer", "Pasang Lowongan " + icon("arrow"))) +
+        link("#/register?role=employer", "Pasang Lowongan")) +
     "</div></nav>";
 }

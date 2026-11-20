@@ -151,7 +151,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     text(".applicant-count"),
     "Belum ada pelamar. Jadilah yang pertama.",
   );
-  assert.ok(text(".detail-summary").includes("1 minggu lalu ·"));
+  assert.ok(text(".detail-summary").includes("1 minggu lalu ("));
   ok("job age and new badge");
   // Label "Tidak ada tanda bahaya" hanya di halaman detail, bukan di kartu.
   await go("#/jobs?title=Frontend");

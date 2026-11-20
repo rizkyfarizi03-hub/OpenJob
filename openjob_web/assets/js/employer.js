@@ -9,7 +9,7 @@ function applicantPagination(p) {
     (p.page <= 1 ? "disabled" : "") +
     ">Sebelumnya</button><span>Halaman " +
     p.page +
-    " · " +
+    ", total " +
     p.total +
     ' lamaran</span><button class="btn secondary small" data-action="applicant-page" data-page="' +
     (p.page + 1) +
@@ -161,7 +161,7 @@ async function employer(section, params = new URLSearchParams()) {
             esc(x.title) +
             "</strong><small>" +
             esc(x.company_name) +
-            " · " +
+            ", " +
             esc(x.location_city || label(x.location_type)) +
             "</small></td><td>" +
             (x.moderated_at

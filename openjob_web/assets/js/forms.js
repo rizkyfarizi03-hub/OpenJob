@@ -348,9 +348,7 @@ async function apply(id) {
         'maxlength="5000"',
       ) +
       formError +
-      '<button class="btn full">Kirim Lamaran ' +
-      icon("arrow") +
-      "</button></form>",
+      '<button class="btn full">Kirim Lamaran</button></form>',
   );
 }
 const timeline = (history) =>
@@ -384,7 +382,7 @@ async function applicationDetail(id) {
       esc(a.title) +
       '</h3><p class="muted tiny">' +
       esc(a.company_name) +
-      " · Dikirim " +
+      ", dikirim " +
       date(a.created_at) +
       "</p>" +
       (a.history

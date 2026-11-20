@@ -82,12 +82,12 @@ async function route() {
       (parts[0] === "jobs"
         ? "Lowongan"
         : parts[0] === "employer"
-          ? "Ruang Perekrut"
+          ? "Dasbor perekrut"
           : parts[0] === "admin"
-            ? "Ruang Admin"
+            ? "Dasbor admin"
             : parts[0] === "account"
-              ? "Ruang Karier"
-              : "Ruang untuk berkembang") + " — OpenJob";
+              ? "Akun saya"
+              : "Lowongan kerja yang diperiksa") + " — OpenJob";
     window.scrollTo(0, 0);
   } catch (e) {
     if (mine === version)

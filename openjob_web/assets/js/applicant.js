@@ -95,9 +95,9 @@ async function account(section, params = new URLSearchParams()) {
                   esc(x.originalName) +
                   "</strong><small>" +
                   Math.ceil(x.size / 1024) +
-                  " KB · " +
+                  " KB, diunggah " +
                   date(x.createdAt) +
-                  (x.inUse ? " · Digunakan dalam lamaran" : "") +
+                  (x.inUse ? ", dipakai dalam lamaran" : "") +
                   '</small></div><div class="actions"><button class="btn secondary small" data-action="download" data-id="' +
                   esc(x.id) +
                   '" data-name="' +

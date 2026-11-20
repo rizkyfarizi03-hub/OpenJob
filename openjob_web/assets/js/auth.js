@@ -2,12 +2,16 @@
 // Masuk, daftar, lupa password, dan verifikasi email.
 function auth(register, p) {
   return (
-    '<div class="auth-layout"><aside class="auth-aside"><div class="eyebrow">OPEN UP YOUR NEXT CHAPTER</div><h1>Setiap langkah<br>punya peluang.</h1><p>Temukan pekerjaan yang memberi Anda ruang untuk menjadi lebih baik.</p><div class="art-arrow" aria-hidden="true">↗</div></aside><section class="auth-form"><h2>' +
-    (register ? "Mulai perjalanan Anda." : "Senang bertemu lagi.") +
+    '<div class="auth-layout"><aside class="auth-aside"><h2>Yang dijaga OpenJob untuk Anda</h2><ul>' +
+    "<li>Setiap lowongan dicek dari tanda penipuan sebelum Anda melamar.</li>" +
+    "<li>Lowongan berlabel Bahaya tidak menerima lamaran.</li>" +
+    "<li>CV Anda hanya bisa dibuka perekrut lowongan yang Anda lamar.</li>" +
+    '</ul></aside><section class="auth-form"><h2>' +
+    (register ? "Buat akun" : "Masuk ke akun") +
     "</h2><p>" +
     (register
-      ? "Buat akun untuk menemukan peluang berikutnya."
-      : "Masuk dan lanjutkan langkah karier Anda.") +
+      ? "Satu akun untuk melamar kerja atau memasang lowongan."
+      : "Gunakan email dan password akun OpenJob Anda.") +
     '</p><form data-form="' +
     (register ? "register" : "login") +
     '"><input type="hidden" name="next" value="' +
@@ -49,8 +53,6 @@ function auth(register, p) {
     formError +
     '<button class="btn full" type="submit">' +
     (register ? "Buat Akun" : "Masuk") +
-    " " +
-    icon("arrow") +
     "</button></form>" +
     (!register
       ? "<p>" +
@@ -75,7 +77,7 @@ function auth(register, p) {
         )) +
     "</p>" +
     (state.demo || state.publicDemo
-      ? '<div class="notice">Akun contoh · password <strong>DemoOpenJob123!</strong><br>Pelamar: pelamar@example.com<br>Perekrut: perekrut@example.com<br>Admin: admin@example.com<br>' +
+      ? '<div class="notice">Akun contoh, password <strong>DemoOpenJob123!</strong><br>Pelamar: pelamar@example.com<br>Perekrut: perekrut@example.com<br>Admin: admin@example.com<br>' +
         (state.publicDemo
           ? "Akun contoh dipakai bersama pengunjung lain."
           : "Data demo hilang saat server dihentikan.") +

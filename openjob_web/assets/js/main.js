@@ -22,13 +22,13 @@ async function start() {
     state.features = health.features || {};
     if (health.publicDemo)
       $("#demo-banner").textContent =
-        "PROYEK PORTOFOLIO · Semua perusahaan dan lowongan di sini fiktif. Jangan unggah CV atau data pribadi asli.";
+        "Proyek portofolio: semua perusahaan dan lowongan di sini fiktif. Jangan unggah CV atau data pribadi asli.";
     else if (health.localQa)
       $("#demo-banner").textContent =
-        "PENGUJIAN LOKAL · Data tersimpan setelah restart. Gunakan akun dan CV buatan. Email masuk ke Mailpit lokal (port 8025), bukan ke inbox asli.";
+        "Pengujian lokal: data tersimpan setelah restart. Gunakan akun dan CV buatan. Email masuk ke Mailpit lokal (port 8025), bukan ke inbox asli.";
     else if (state.demo)
       $("#demo-banner").textContent =
-        "MODE DEMO · Data contoh di database sementara. Tidak menggunakan data PostgreSQL Anda." +
+        "Mode demo: data contoh di database sementara. Tidak menggunakan data PostgreSQL Anda." +
         (health.features?.demoMail
           ? " Email demo masuk ke Mailpit lokal (port 8025), bukan ke inbox email asli."
           : "");

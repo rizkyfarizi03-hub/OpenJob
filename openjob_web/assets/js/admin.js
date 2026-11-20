@@ -54,7 +54,7 @@ async function adminReports() {
                 link("#/jobs/" + r.job_id, esc(r.job_title), "") +
                 "</strong><small>" +
                 esc(r.company_name) +
-                " · " +
+                ", " +
                 r.job_report_count +
                 " laporan</small>" +
                 riskTag(r) +
