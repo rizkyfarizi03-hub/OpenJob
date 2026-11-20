@@ -159,23 +159,23 @@ function searchForm(p = new URLSearchParams(), cls = "") {
     '"></label><button class="btn" type="submit">Cari Lowongan</button></form>'
   );
 }
+// Contoh hasil pemeriksaan di beranda: menunjukkan apa yang dicek sebelum pelamar melamar.
+const checkSample =
+  '<figure class="check-sample" aria-label="Contoh hasil pemeriksaan lowongan"><figcaption>Contoh hasil pemeriksaan</figcaption>' +
+  '<div class="sample flagged"><div class="sample-head"><strong>Admin Online, kerja dari rumah</strong><span class="tag risk">Bahaya</span></div>' +
+  "<ul><li>Meminta biaya pendaftaran Rp150.000</li><li>Meminta transfer ke rekening koordinator</li></ul>" +
+  "<small>Pelamar melihat peringatan merah, dan lowongan ini tidak menerima lamaran.</small></div>" +
+  '<div class="sample clear"><div class="sample-head"><strong>Staf Akuntansi</strong><span class="tag safe">Tidak ada tanda bahaya</span></div>' +
+  "<small>Tetap cocokkan dengan situs dan email resmi perusahaan sebelum melamar.</small></div></figure>";
 async function home() {
   const d = await api("/jobs?limit=6"),
     ci = ["code", "design", "chart", "bag", "coin", "chat"];
   return (
-    '<section class="hero"><div class="hero-inner"><div class="hero-copy"><div class="eyebrow">PELUANG BARU, CERITA BARU</div><h1>Langkah berikutnya.<br><em>Dimulai di sini.</em></h1><p>Temukan pekerjaan yang memberi ruang untuk berkembang. Karier yang tepat dimulai dari satu peluang.</p>' +
+    '<section class="hero"><div class="hero-inner"><div class="hero-copy"><h1>Lowongan kerja yang diperiksa dulu sebelum Anda melamar</h1><p>Setiap lowongan dicek otomatis dari tanda penipuan: meminta biaya, transfer ke rekening, janji gaji yang tidak wajar, atau tautan ke luar situs.</p>' +
     searchForm() +
-    '<div class="popular"><span>Pencarian populer:</span><a href="#/jobs?title=Designer">Designer</a><a href="#/jobs?title=Developer">Developer</a><a href="#/jobs?title=Marketing">Marketing</a></div></div><div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-panel"><div class="art-arrow">↗</div><span>MAKE ROOM TO GROW</span></div><div class="float-card top"><div class="mini-icon">' +
-    icon("bag") +
-    '</div><div><strong>Peluang yang lebih cocok</strong><span>Untuk langkah besar berikutnya</span></div></div><div class="float-card bottom"><div class="mini-icon">' +
-    icon("check") +
-    '</div><div><strong>Siap untuk berkembang?</strong><span>Mulai perjalanan karier Anda</span></div></div><span class="spark">✳</span></div></div></section><div class="trust-row"><div class="trust-inner"><strong>Karier Anda, pilihan Anda.</strong><span>' +
-    icon("search") +
-    "Temukan pekerjaan yang sesuai</span><span>" +
-    icon("file") +
-    "Lamar dengan CV pilihan Anda</span><span>" +
-    icon("chart") +
-    'Pantau proses lamaran</span></div></div><div class="container"><section class="section"><div class="section-head"><div><div class="eyebrow">TEMUKAN BIDANG ANDA</div><h2>Banyak jalan untuk bertumbuh.</h2></div>' +
+    '<div class="popular"><span>Pencarian populer:</span><a href="#/jobs?title=Designer">Designer</a><a href="#/jobs?title=Developer">Developer</a><a href="#/jobs?title=Marketing">Marketing</a></div></div>' +
+    checkSample +
+    '</div></section><div class="container"><section class="section"><div class="section-head"><h2>Bidang pekerjaan</h2>' +
     link("#/jobs", "Semua lowongan " + icon("arrow"), "text-link") +
     '</div><div class="categories">' +
     // Enam bidang dengan lowongan terbuka terbanyak; semua bidang ada di filter pencarian.
@@ -190,24 +190,26 @@ async function home() {
           icon(ci[i]) +
           "</div><div><strong>" +
           esc(c.name) +
-          "</strong><br><span>Jelajahi peluang ↗</span></div></a>",
+          "</strong><span>" +
+          (c.open_jobs ? Number(c.open_jobs) + " lowongan" : "Belum ada lowongan") +
+          "</span></div></a>",
       )
       .join("") +
-    '</div></section><section class="section"><div class="section-head"><div><div class="eyebrow">LANGKAH BARU MENANTI</div><h2>Lowongan terbaru</h2><p>Temukan peran berikutnya yang bisa jadi milik Anda.</p></div>' +
-    link("#/jobs", "Lihat semua " + icon("arrow"), "text-link") +
+    '</div></section><section class="section"><div class="section-head"><h2>Lowongan terbaru</h2>' +
+    link("#/jobs", "Lihat semua lowongan " + icon("arrow"), "text-link") +
     '</div><div class="job-grid">' +
     (d.jobs.length
       ? d.jobs.map(card).join("")
       : empty(
-          "Peluang baru segera hadir",
-          "Belum ada lowongan aktif. Kunjungi kembali atau pasang lowongan pertama.",
+          "Belum ada lowongan aktif",
+          "Lowongan yang tayang akan muncul di sini.",
         )) +
-    '</div></section><section class="cta"><div><div class="eyebrow">UNTUK PERUSAHAAN</div><h2>Tim hebat dimulai dari orang yang tepat.</h2><p>Temukan talenta untuk tumbuh bersama perusahaan Anda.</p></div>' +
+    '</div></section><section class="cta"><div><h2>Pasang lowongan gratis</h2><p>Lengkapi profil perusahaan dan verifikasi email resmi supaya pelamar tahu lowongan Anda asli.</p></div>' +
     link(
       state.user && state.user.role !== "user"
         ? "#/employer"
         : "#/register?role=employer",
-      "Mulai Merekrut " + icon("arrow"),
+      "Pasang lowongan",
       "btn lime",
     ) +
     "</section></div>"
