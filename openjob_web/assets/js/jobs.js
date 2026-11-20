@@ -222,9 +222,8 @@ async function listing(params) {
   return (
     '<div class="container">' +
     heading(
-      "Temukan ruang untuk berkembang.",
-      "Pekerjaan berikutnya, satu pencarian lebih dekat.",
-      "JELAJAHI LOWONGAN",
+      "Cari lowongan",
+      "Setiap lowongan diperiksa otomatis dari tanda penipuan sebelum Anda melamar.",
     ) +
     searchForm(params, "listing-search") +
     '<button class="btn secondary filter-toggle" data-action="filters">' +

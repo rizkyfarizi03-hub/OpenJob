@@ -1,9 +1,11 @@
+/* Plus Jakarta Sans (OFL, Tokotype), disajikan dari server sendiri karena CSP. */
 @font-face {
-  font-family: Inter;
+  font-family: "Plus Jakarta Sans";
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 200 800;
   font-display: swap;
-  src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  src: url("/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2")
+    format("woff2");
 }
 [hidden] {
   display: none !important;
@@ -19,7 +21,7 @@
   --white: #fff;
   --red: #aa3c32;
   --radius: 16px;
-  font-family: Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   color: var(--ink);
   background: var(--bg);
   font-synthesis: none;
@@ -210,8 +212,8 @@ header {
   width: 100%;
 }
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
   background: white;
   border-radius: 10px;
@@ -225,23 +227,6 @@ header {
 }
 .icon-btn.saved svg {
   fill: #d9f894;
-}
-.eyebrow {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  text-transform: uppercase;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: var(--green);
-}
-.eyebrow:before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  background: #6f9b42;
-  border-radius: 50%;
 }
 .muted {
   color: var(--muted);
@@ -340,7 +325,7 @@ header {
   white-space: nowrap;
 }
 .popular {
-  font-size: 12px;
+  font-size: 13px;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -410,7 +395,7 @@ header {
   right: 0;
   color: #d4e3cf;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 3px;
 }
 .float-card {
@@ -432,7 +417,7 @@ header {
 }
 .float-card span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .float-card.top {
   top: 35px;
@@ -514,7 +499,7 @@ header {
   font-size: 14px;
 }
 .category span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .job-grid {
@@ -579,7 +564,7 @@ header {
 }
 .company-meta small {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -598,7 +583,7 @@ header {
   background: #f3f5f0;
   border-radius: 5px;
   color: #64705f;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 .tag.green {
@@ -739,12 +724,12 @@ header {
   font-weight: 650;
 }
 .salary small {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 400;
 }
 .card-bottom .text-link {
-  font-size: 12px;
+  font-size: 13px;
 }
 .cta {
   margin: 48px 0 52px;
@@ -766,10 +751,6 @@ header {
   font-size: 14px;
   margin: 0;
 }
-.cta .eyebrow {
-  color: #d4eeaa;
-  margin-bottom: 13px;
-}
 footer {
   border-top: 1px solid var(--line);
   display: flex;
@@ -783,7 +764,7 @@ footer .brand {
 }
 footer p,
 footer > span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin: 0;
 }
@@ -887,7 +868,7 @@ footer > span {
   margin: 28px 0;
 }
 .detail-summary span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   display: block;
   margin-bottom: 6px;
@@ -977,9 +958,6 @@ footer > span {
   font-size: 14px;
   color: #b9d1c1;
 }
-.auth-aside .eyebrow {
-  color: var(--lime);
-}
 .auth-aside .art-arrow {
   position: static;
   font-size: 120px;
@@ -1029,7 +1007,7 @@ footer > span {
   line-height: 1.7;
 }
 .field small {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .form-grid {
@@ -1102,8 +1080,8 @@ footer > span {
   background: #f2f5ee;
 }
 .sidebar-label {
-  font-size: 12px;
-  letter-spacing: 1.6px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
   margin: 0 14px 18px;
 }
@@ -1192,7 +1170,7 @@ td strong {
 }
 td small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .actions {
   display: flex;
@@ -1206,7 +1184,7 @@ td small {
   background: #edf1e9;
   color: #65715f;
   padding: 6px 9px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1265,7 +1243,7 @@ td small {
   overflow-wrap: anywhere;
 }
 .document-row small {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .upload-zone {
@@ -1326,7 +1304,7 @@ td small {
   text-align: center;
   padding: 8px 15px;
   color: #46603a;
-  font-size: 12px;
+  font-size: 13px;
 }
 dialog {
   max-width: 560px;
@@ -1449,7 +1427,7 @@ dialog::backdrop {
   }
   .nav-actions .btn {
     padding: 10px 12px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .nav-actions .user-name {
     display: none;
@@ -1470,9 +1448,6 @@ dialog::backdrop {
   .hero-art {
     display: none;
   }
-  .eyebrow {
-    font-size: 12px;
-  }
   .searchbar {
     padding: 6px;
     gap: 0;
@@ -1487,7 +1462,7 @@ dialog::backdrop {
     font-size: 13px;
   }
   .popular {
-    font-size: 12px;
+    font-size: 13px;
     gap: 10px;
   }
   .trust-inner {
@@ -1495,7 +1470,7 @@ dialog::backdrop {
     justify-content: center;
     flex-wrap: wrap;
     gap: 13px 23px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .trust-inner > strong {
     display: none;
@@ -1514,7 +1489,7 @@ dialog::backdrop {
     margin-bottom: 20px;
   }
   .section-head .text-link {
-    font-size: 12px;
+    font-size: 13px;
     white-space: nowrap;
     margin-top: 18px;
   }
@@ -1532,10 +1507,10 @@ dialog::backdrop {
     flex-shrink: 0;
   }
   .category strong {
-    font-size: 12px;
+    font-size: 13px;
   }
   .category span {
-    font-size: 12px;
+    font-size: 13px;
   }
   .job-grid,
   .listing-layout .job-grid {
@@ -1564,7 +1539,7 @@ dialog::backdrop {
     flex-wrap: wrap;
   }
   footer p {
-    font-size: 12px;
+    font-size: 13px;
   }
   footer > span {
     display: none;
@@ -1653,7 +1628,7 @@ dialog::backdrop {
     white-space: nowrap;
     margin: 0;
     padding: 10px;
-    font-size: 12px;
+    font-size: 13px;
     gap: 7px;
   }
   .sidebar a svg {
@@ -1672,7 +1647,7 @@ dialog::backdrop {
     padding: 15px 12px;
   }
   .stat span {
-    font-size: 12px;
+    font-size: 13px;
   }
   .stat strong {
     font-size: 24px;
@@ -1726,7 +1701,7 @@ dialog::backdrop {
   display: block;
   max-width: 210px;
   margin-top: 7px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   line-height: 1.5;
 }
@@ -1979,7 +1954,7 @@ dialog::backdrop {
   color: var(--muted);
 }
 .timeline small {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 

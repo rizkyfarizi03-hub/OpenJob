@@ -7,7 +7,6 @@ async function adminCategories() {
     heading(
       "Kelola Kategori",
       "Atur kategori bidang pekerjaan untuk lowongan.",
-      "ADMINISTRATOR",
     ) +
       '<div class="section-head"><h2>Daftar Kategori (' +
       d.categories.length +
@@ -45,7 +44,6 @@ async function adminReports() {
     heading(
       "Laporan Lowongan",
       "Lowongan yang dilaporkan pengguna. Buka lowongannya untuk menilai, lalu turunkan bila terbukti menipu. Lowongan yang diturunkan ditutup dan tidak bisa dibuka kembali oleh perekrut.",
-      "ADMINISTRATOR",
     ) +
       (d.reports.length
         ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Alasan</th><th>Keterangan</th><th>Pelapor</th><th>Waktu</th><th>Tindakan</th></tr></thead><tbody>' +

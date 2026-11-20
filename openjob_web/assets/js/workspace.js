@@ -26,7 +26,7 @@ function workspace(content, section, employer = false, notice = true) {
       ];
   return (
     '<div class="workspace"><aside class="sidebar" aria-label="Menu dashboard"><p class="sidebar-label">' +
-    (isAdmin ? "RUANG ADMIN" : employer ? "RUANG PEREKRUT" : "RUANG PELAMAR") +
+    (isAdmin ? "Menu admin" : employer ? "Menu perekrut" : "Menu pelamar") +
     "</p>" +
     links
       .map(([p, i, t]) =>

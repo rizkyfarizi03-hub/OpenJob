@@ -86,7 +86,7 @@ async function companies(id, params = new URLSearchParams()) {
         : "";
     return (
       '<div class="container">' +
-      heading(c.name, c.location, "KENALI PERUSAHAAN") +
+      heading(c.name, c.location) +
       '<section class="panel"><h2>Tentang perusahaan</h2><p class="detail-description">' +
       esc(c.description || "Belum ada deskripsi perusahaan.") +
       "</p>" +
@@ -142,9 +142,8 @@ async function companies(id, params = new URLSearchParams()) {
   return (
     '<div class="container">' +
     heading(
-      "Kenali tempat Anda bertumbuh.",
-      "Jelajahi perusahaan dan temukan tim yang sejalan dengan Anda.",
-      "PERUSAHAAN",
+      "Perusahaan",
+      "Lihat profil, lowongan aktif, dan hasil pemeriksaan setiap perusahaan.",
     ) +
     search +
     '<div class="results-head spaced"><span><strong>' +

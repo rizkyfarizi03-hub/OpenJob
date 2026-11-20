@@ -219,7 +219,7 @@ async function jobPage(id) {
     ) +
       '<div class="job-editor"><section class="panel">' +
       jobForm(id, initial) +
-      '</section><aside class="job-preview" aria-label="Pratinjau lowongan"><p class="sidebar-label">PRATINJAU</p><div id="job-preview" inert>' +
+      '</section><aside class="job-preview" aria-label="Pratinjau lowongan"><p class="sidebar-label">Pratinjau</p><div id="job-preview" inert>' +
       jobPreview(initial) +
       '</div><p class="tiny muted">Begini lowongan tampil di hasil pencarian.</p></aside></div>',
     "employer/jobs",

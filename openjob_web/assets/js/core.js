@@ -202,10 +202,8 @@ const empty = (t, m, a = "") =>
   "</p>" +
   a +
   "</div>";
-const heading = (t, d, k = "") =>
-  '<div class="page-head">' +
-  (k ? '<div class="eyebrow">' + esc(k) + "</div>" : "") +
-  "<h1>" +
+const heading = (t, d) =>
+  '<div class="page-head"><h1>' +
   esc(t) +
   "</h1><p>" +
   esc(d) +
