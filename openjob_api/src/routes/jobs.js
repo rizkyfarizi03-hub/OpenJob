@@ -348,6 +348,19 @@ router.delete("/:id", ...employer, async (req, res, next) => {
         409,
         "Lowongan memiliki lamaran. Tutup lowongan untuk menyimpan riwayat.",
       );
+    // Lowongan yang ditandai atau dilaporkan disimpan sebagai bukti, supaya
+    // menghapusnya tidak menurunkan penilaian perusahaan.
+    const flagged = await pool.query(
+      `SELECT id FROM jobs j WHERE id=$1 AND (risk_level IN ('sedang','tinggi')
+         OR EXISTS (SELECT 1 FROM job_reports r WHERE r.job_id=j.id))`,
+      [req.params.id],
+    );
+    if (flagged.rowCount)
+      return fail(
+        res,
+        409,
+        "Lowongan ini ditandai atau dilaporkan, jadi riwayatnya disimpan. Tutup lowongan untuk berhenti menerima lamaran.",
+      );
     // Bookmark ikut terhapus bersama lowongan, jadi catat pemiliknya sebelum DELETE.
     const saved = await scope.accountsRelatedTo("job", req.params.id);
     const result = await pool.query(

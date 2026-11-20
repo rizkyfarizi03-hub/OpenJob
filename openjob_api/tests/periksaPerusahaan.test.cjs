@@ -168,7 +168,8 @@ test("perusahaan dinilai otomatis, dan laporan lowongan tercatat untuk admin", a
   assert.ok(dilaporkan.risk_reasons.some((r) => /Dilaporkan/.test(r)));
   await waitFor("/companies/" + company, (c) => c.risk_level === "sedang");
 
-  // Lowongan berbahaya menaikkan penilaian perusahaan; setelah dihapus, penilaian pulih.
+  // Lowongan berbahaya menaikkan penilaian perusahaan, dan tidak bisa dihapus untuk
+  // menghilangkan jejak: pemiliknya hanya bisa menutupnya.
   const lain = await account("PemilikLain", "employer");
   const perusahaanLain = (
     await call(
@@ -199,13 +200,17 @@ test("perusahaan dinilai otomatis, dan laporan lowongan tercatat untuk admin", a
     "/companies/" + perusahaanLain,
     (c) => c.risk_level === "sedang",
   );
+  const hapus = await call("/jobs/" + berbahaya, "DELETE", null, lain.token);
+  assert.equal(hapus.code, 409);
+  assert.match(hapus.body.message, /Tutup lowongan/);
   assert.equal(
-    (await call("/jobs/" + berbahaya, "DELETE", null, lain.token)).code,
-    200,
+    (await call("/companies/" + perusahaanLain, "GET")).body.data.risk_level,
+    "sedang",
   );
-  await waitFor(
-    "/companies/" + perusahaanLain,
-    (c) => c.risk_level === "rendah",
+  // Lowongan yang sudah dilaporkan juga tidak bisa dihapus.
+  assert.equal(
+    (await call("/jobs/" + job, "DELETE", null, owner.token)).code,
+    409,
   );
 
   // Hanya admin yang bisa melihat daftar laporan, dan email pelapor tidak ikut dikirim.
