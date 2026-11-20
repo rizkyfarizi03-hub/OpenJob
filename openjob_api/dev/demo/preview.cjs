@@ -1,6 +1,7 @@
 const { createSandbox, seed } = require("../sandbox.cjs");
 (async () => {
   process.env.OPENJOB_DEMO = "1";
+  process.env.ADMIN_EMAILS = "admin@example.com";
   const sandbox = await createSandbox();
   await seed(sandbox.pool);
   const app = require("../../src/server");

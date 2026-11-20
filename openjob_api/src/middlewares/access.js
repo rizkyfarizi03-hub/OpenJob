@@ -1,4 +1,5 @@
 const pool = require("../database");
+const { syncRole } = require("../admins");
 
 async function identity(req, res, next) {
   try {
@@ -11,6 +12,7 @@ async function identity(req, res, next) {
         .status(401)
         .json({ status: "failed", message: "Akun tidak ditemukan" });
     req.account = rows[0];
+    await syncRole(pool, req.account);
     next();
   } catch (error) {
     next(error);

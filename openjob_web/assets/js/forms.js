@@ -39,6 +39,23 @@ function reportForm(id) {
       '<button class="btn full">Kirim Laporan</button></form>',
   );
 }
+// Admin menurunkan lowongan; alasannya ditampilkan di halaman lowongan.
+function moderateForm(id) {
+  showDialog(
+    "Turunkan lowongan",
+    '<p class="muted">Lowongan akan ditutup dan perekrut tidak bisa membukanya kembali sampai Anda memulihkannya.</p><form data-form="moderate" data-id="' +
+      esc(id) +
+      '">' +
+      area(
+        "moderation_note",
+        "Alasan (tampil di halaman lowongan)",
+        "",
+        'maxlength="500" placeholder="Contoh: meminta biaya pelatihan dari pelamar."',
+      ) +
+      formError +
+      '<button class="btn danger full">Turunkan Lowongan</button></form>',
+  );
+}
 function categoryForm(id, name = "") {
   showDialog(
     id ? "Edit Kategori" : "Tambah Kategori Baru",

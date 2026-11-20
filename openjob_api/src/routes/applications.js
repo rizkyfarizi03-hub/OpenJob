@@ -33,7 +33,7 @@ router.post("/", roles("user"), verified, async (req, res, next) => {
       return fail(res, 403, "Verifikasi email Anda sebelum melamar.");
     }
     const job = await db.query(
-      "SELECT id,status,owner_id FROM jobs WHERE id=$1 FOR SHARE",
+      "SELECT id,status,owner_id,risk_level FROM jobs WHERE id=$1 FOR SHARE",
       [value.job_id || value.jobId],
     );
     if (!job.rowCount) {
@@ -43,6 +43,14 @@ router.post("/", roles("user"), verified, async (req, res, next) => {
     if (job.rows[0].status !== "open") {
       await db.query("ROLLBACK");
       return fail(res, 409, "Lowongan sudah ditutup");
+    }
+    if (job.rows[0].risk_level === "tinggi") {
+      await db.query("ROLLBACK");
+      return fail(
+        res,
+        409,
+        "Lowongan ini berlabel Bahaya dan tidak menerima lamaran demi keamanan Anda.",
+      );
     }
     if (job.rows[0].owner_id === req.userId) {
       await db.query("ROLLBACK");

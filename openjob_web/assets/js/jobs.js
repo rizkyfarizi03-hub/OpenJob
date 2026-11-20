@@ -26,6 +26,9 @@ const riskTag = (j) => {
     ? '<span class="tag ' + found[1] + '">' + found[0] + "</span>"
     : "";
 };
+// Di kartu hanya label Bahaya dan Sedang yang tampil; "Tidak ada tanda bahaya"
+// cukup di halaman detail supaya kartu tidak penuh label.
+const cardRiskTag = (j) => (j.risk_level === "rendah" ? "" : riskTag(j));
 const riskSource = (j) =>
   j.risk_source === "ai" ? "AI dan aturan kata kunci" : "aturan kata kunci";
 // Ajakan memeriksa sendiri, tampil di setiap lowongan apa pun hasil pemeriksaannya.
@@ -123,7 +126,7 @@ function card(j, i = 0) {
     link("#/jobs/" + j.id, esc(j.title), "") +
     '</h3><div class="tags">' +
     (posted && isNew(posted) ? '<span class="tag new">Baru</span>' : "") +
-    riskTag(j) +
+    cardRiskTag(j) +
     '<span class="tag">' +
     esc(label(j.job_type)) +
     '</span><span class="tag">' +
@@ -394,20 +397,28 @@ async function jobDetail(id) {
         "</p>"
       : "") +
     '<div class="stack">' +
-    (a
-      ? '<div class="notice">Lamaran Anda: ' +
-        esc(label(a.status)) +
-        "</div>" +
-        link("#/account", "Lihat lamaran saya")
-      : j.status !== "open"
-        ? '<button class="btn full" disabled>Lowongan ditutup</button>'
-        : state.user && state.user.role !== "user"
-          ? '<div class="notice">Gunakan akun pelamar untuk mengirim lamaran.</div>'
-          : '<button class="btn full" data-action="apply" data-id="' +
-            esc(j.id) +
-            '">Lamar Sekarang ' +
-            icon("arrow") +
-            "</button>") +
+    (j.moderated_at
+      ? '<div class="notice moderated"><strong>Lowongan ini diturunkan admin OpenJob</strong>' +
+        (j.moderation_note
+          ? "<small>Alasan: " + esc(j.moderation_note) + "</small>"
+          : "") +
+        "</div>"
+      : a
+        ? '<div class="notice">Lamaran Anda: ' +
+          esc(label(a.status)) +
+          "</div>" +
+          link("#/account", "Lihat lamaran saya")
+        : j.status !== "open"
+          ? '<button class="btn full" disabled>Lowongan ditutup</button>'
+          : j.risk_level === "tinggi"
+            ? '<button class="btn full" disabled>Tidak menerima lamaran</button><p class="muted tiny">Lowongan berlabel Bahaya tidak menerima lamaran demi keamanan Anda.</p>'
+            : state.user && state.user.role !== "user"
+              ? '<div class="notice">Gunakan akun pelamar untuk mengirim lamaran.</div>'
+              : '<button class="btn full" data-action="apply" data-id="' +
+                esc(j.id) +
+                '">Lamar Sekarang ' +
+                icon("arrow") +
+                "</button>") +
     (!state.user || state.user.role === "user"
       ? '<button class="btn secondary full" data-action="bookmark" data-id="' +
         esc(j.id) +

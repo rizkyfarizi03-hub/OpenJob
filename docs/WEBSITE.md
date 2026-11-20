@@ -41,7 +41,7 @@ npm run demo
 - Perekrut: profil perusahaan, membuat/mengedit lowongan, buka/tutup lowongan, daftar pelamar, unduh CV yang berhak diakses, ubah tahap seleksi.
 - Layout responsif, navigasi keyboard, dialog, pesan error, keadaan kosong dan loading.
 
-Satu akun memakai satu peran: `user` untuk pelamar atau `employer` untuk perekrut. `admin` tidak dapat dipilih lewat registrasi publik. Pengelolaan kategori tetap melalui API khusus admin; belum ada dashboard admin.
+Satu akun memakai satu peran: `user` untuk pelamar atau `employer` untuk perekrut. `admin` tidak dapat dipilih lewat registrasi publik. Admin ditentukan lewat `ADMIN_EMAILS` di `openjob_api/.env` (dipisah koma): akun dengan email itu menjadi admin setelah emailnya terverifikasi, dan kehilangan hak admin begitu emailnya dikeluarkan dari daftar. Admin mengelola kategori dan laporan lowongan dari dashboard. Di mode demo, akun `admin@example.com` menjadi admin.
 
 ## Menggunakan PostgreSQL dan layanan proyek asli
 
@@ -98,7 +98,9 @@ Profil perusahaan dinilai otomatis oleh `openjob_api/src/ai/periksaPerusahaan.js
 
 ## Laporan lowongan
 
-Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Sedang. Admin melihat semua laporan di menu Laporan Lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan.
+Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Sedang. Admin melihat semua laporan di menu Laporan Lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan. Dari menu itu admin bisa menurunkan lowongan (`PUT /api/jobs/:id/moderation`): lowongan ditutup, alasannya tampil di halaman lowongan, dan perekrut tidak bisa membukanya kembali sampai admin memulihkannya.
+
+Lowongan berlabel Bahaya tidak menerima lamaran. Lowongan berlabel Bahaya atau yang pernah dilaporkan tidak bisa dihapus pemiliknya, hanya ditutup, supaya laporan dan penilaian perusahaan tidak hilang. Di kartu lowongan, label hasil pemeriksaan hanya tampil untuk Bahaya dan Sedang.
 
 ## Aturan proses dan privasi
 

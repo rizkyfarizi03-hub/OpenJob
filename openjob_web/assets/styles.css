@@ -703,6 +703,16 @@ header {
   border-color: #efdcaa;
   color: #6a5210;
 }
+/* Lowongan yang diturunkan admin. */
+.notice.moderated {
+  background: #fbe9e4;
+  border-color: #efc2b5;
+  color: #7a2d18;
+}
+.notice.moderated small {
+  display: block;
+  margin-top: 4px;
+}
 .notice.risk ul {
   margin: 6px 0 8px;
   padding-left: 20px;

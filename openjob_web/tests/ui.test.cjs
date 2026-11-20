@@ -153,6 +153,30 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   assert.ok(text(".detail-summary").includes("1 minggu lalu ·"));
   ok("job age and new badge");
+  // Label "Tidak ada tanda bahaya" hanya di halaman detail, bukan di kartu.
+  await go("#/jobs?title=Frontend");
+  assert.equal(cardFor("demo-job-2").querySelector(".tag.safe"), null);
+  await sb.pool.query(
+    "UPDATE jobs SET risk_level='tinggi', risk_reasons='[\"Meminta transfer uang.\"]' WHERE id='demo-job-1'",
+  );
+  await go("#/jobs?title=Product%20Designer");
+  assert.ok(cardFor("demo-job-1").querySelector(".tag.risk"));
+  // Lowongan Bahaya tidak bisa dilamar.
+  await go("#/jobs/demo-job-1");
+  assert.equal($("[data-action=apply]"), null);
+  assert.ok(text("aside").includes("tidak menerima lamaran"));
+  // Lowongan yang diturunkan admin menampilkan alasannya.
+  await sb.pool.query(
+    "UPDATE jobs SET status='close', moderated_at=NOW(), moderation_note='Meminta biaya.' WHERE id='demo-job-1'",
+  );
+  await go("#/jobs");
+  await go("#/jobs/demo-job-1");
+  assert.ok(text(".notice.moderated").includes("diturunkan admin"));
+  assert.ok(text(".notice.moderated").includes("Meminta biaya."));
+  await sb.pool.query(
+    "UPDATE jobs SET status='open', moderated_at=NULL, moderation_note='', risk_level='rendah', risk_reasons='[]' WHERE id='demo-job-1'",
+  );
+  ok("risk tags, blocked applications and moderated jobs");
   // 1. password toggle + caps lock
   await go("#/login");
   const pw = $("#password"),
@@ -431,6 +455,45 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await go("#/account/profile");
   assert.equal($$(".password-toggle").length, 2);
   ok("existing recruiter flows");
+
+  // Admin menurunkan lowongan dari halaman laporan, lalu memulihkannya.
+  await sb.pool.query(
+    "INSERT INTO job_reports(id,job_id,user_id,reason,note) VALUES(gen_random_uuid(),'demo-job-4','demo-applicant','minta_bayaran','Diminta transfer.')",
+  );
+  await logout();
+  await go("#/login");
+  fill("#email", "admin@example.com");
+  fill("#password", "DemoOpenJob123!");
+  $("[data-form=login]").requestSubmit();
+  await until(() => w.location.hash === "#/admin/categories", "admin login");
+  await go("#/admin/reports");
+  $('[data-action=moderate-job][data-id="demo-job-4"]').click();
+  await until(() => $("[data-form=moderate]"), "moderation dialog");
+  fill("#moderation_note", "Meminta biaya pelatihan.");
+  $("[data-form=moderate]").requestSubmit();
+  await until(
+    () =>
+      $('[data-action=restore-job][data-id="demo-job-4"]') && !$(".loading"),
+    "job taken down",
+  );
+  const moderated = (
+    await sb.pool.query(
+      "SELECT status,moderation_note FROM jobs WHERE id='demo-job-4'",
+    )
+  ).rows[0];
+  assert.deepEqual(moderated, {
+    status: "close",
+    moderation_note: "Meminta biaya pelatihan.",
+  });
+  $('[data-action=restore-job][data-id="demo-job-4"]').click();
+  await until(() => $("#confirm-action"), "restore dialog");
+  $("#confirm-action").click();
+  await until(
+    () =>
+      $('[data-action=moderate-job][data-id="demo-job-4"]') && !$(".loading"),
+    "job restored",
+  );
+  ok("admin moderation");
 
   assert.deepEqual(errors, []);
   console.log("ALL UI CHECKS PASSED");

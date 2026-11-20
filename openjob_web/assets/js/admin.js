@@ -44,11 +44,11 @@ async function adminReports() {
   return workspace(
     heading(
       "Laporan Lowongan",
-      "Lowongan yang dilaporkan pengguna. Buka lowongannya untuk menilai, lalu hubungi perekrut atau tutup lowongan bila perlu.",
+      "Lowongan yang dilaporkan pengguna. Buka lowongannya untuk menilai, lalu turunkan bila terbukti menipu. Lowongan yang diturunkan ditutup dan tidak bisa dibuka kembali oleh perekrut.",
       "ADMINISTRATOR",
     ) +
       (d.reports.length
-        ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Alasan</th><th>Keterangan</th><th>Pelapor</th><th>Waktu</th></tr></thead><tbody>' +
+        ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Alasan</th><th>Keterangan</th><th>Pelapor</th><th>Waktu</th><th>Tindakan</th></tr></thead><tbody>' +
           d.reports
             .map(
               (r) =>
@@ -68,6 +68,14 @@ async function adminReports() {
                 esc(r.reporter_name) +
                 "</td><td>" +
                 dateTime(r.created_at) +
+                "</td><td>" +
+                (r.moderated_at
+                  ? '<span class="tag risk">Diturunkan</span><button class="btn secondary small" data-action="restore-job" data-id="' +
+                    esc(r.job_id) +
+                    '">Pulihkan</button>'
+                  : '<button class="btn danger small" data-action="moderate-job" data-id="' +
+                    esc(r.job_id) +
+                    '">Turunkan</button>') +
                 "</td></tr>",
             )
             .join("") +

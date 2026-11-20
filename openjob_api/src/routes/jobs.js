@@ -11,7 +11,7 @@ const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 const fields = `j.id,j.owner_id,j.company_id,j.category_id,j.title,j.description,j.job_type,
  j.experience_level,j.location_type,j.location_city,j.is_salary_visible,j.status,j.created_at,
- j.risk_level,j.risk_reasons,j.risk_source,j.openings,
+ j.risk_level,j.risk_reasons,j.risk_source,j.openings,j.moderated_at,j.moderation_note,
  CASE WHEN j.is_salary_visible THEN j.salary_min ELSE NULL END AS salary_min,
  CASE WHEN j.is_salary_visible THEN j.salary_max ELSE NULL END AS salary_max,
  c.name AS company_name,c.description AS company_description,c.logo_updated_at AS company_logo_updated_at,
@@ -156,7 +156,7 @@ router.get(
     try {
       const { rows } = await pool.query(
         `SELECT r.id, r.reason, r.note, r.created_at, r.job_id, j.title AS job_title,
-           j.status AS job_status, j.risk_level, c.id AS company_id, c.name AS company_name,
+           j.status AS job_status, j.risk_level, j.moderated_at, c.id AS company_id, c.name AS company_name,
            u.name AS reporter_name,
            (SELECT COUNT(*)::int FROM job_reports x WHERE x.job_id=r.job_id) AS job_report_count
          FROM job_reports r JOIN jobs j ON j.id=r.job_id JOIN companies c ON c.id=j.company_id
@@ -262,6 +262,11 @@ async function save(req, res, next) {
     const publishing =
       (!editing && (merged.status || "open") === "open") ||
       (editing && current.status !== "open" && merged.status === "open");
+    if (publishing && current.moderated_at)
+      return await abort(
+        403,
+        "Lowongan ini diturunkan admin dan tidak bisa dibuka kembali. Hubungi admin OpenJob bila menurut Anda ini keliru.",
+      );
     if (publishing && !account.rows[0]?.email_verified_at) {
       await db.query("ROLLBACK");
       return res.status(403).json({
@@ -334,6 +339,47 @@ async function save(req, res, next) {
   }
 }
 
+// Admin menurunkan lowongan (ditutup dan dikunci) atau memulihkannya.
+router.put(
+  "/:id/moderation",
+  verify,
+  identity,
+  roles("admin"),
+  async (req, res, next) => {
+    const { error, value } = Joi.object({
+      action: Joi.string().valid("close", "restore").required(),
+      note: Joi.string().trim().max(500).allow("").default(""),
+    }).validate(req.body);
+    if (error) return fail(res, 400, error.details[0].message);
+    try {
+      const { rows } =
+        value.action === "close"
+          ? await pool.query(
+              `UPDATE jobs SET status='close', moderated_at=NOW(), moderated_by=$2,
+                 moderation_note=$3 WHERE id=$1 RETURNING owner_id, company_id`,
+              [req.params.id, req.userId, value.note],
+            )
+          : await pool.query(
+              `UPDATE jobs SET moderated_at=NULL, moderated_by=NULL, moderation_note=''
+                 WHERE id=$1 RETURNING owner_id, company_id`,
+              [req.params.id],
+            );
+      if (!rows.length) return fail(res, 404, "Lowongan tidak ditemukan");
+      await scope.jobChanged(req.params.id, rows[0].owner_id);
+      await scope.companyChanged(rows[0].company_id, rows[0].owner_id);
+      res.json({
+        status: "success",
+        message:
+          value.action === "close"
+            ? "Lowongan diturunkan"
+            : "Lowongan dipulihkan. Pemilik bisa membukanya kembali.",
+      });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
 router.post("/", ...employer, save);
 router.put("/:id", ...employer, save);
 router.delete("/:id", ...employer, async (req, res, next) => {
@@ -348,18 +394,18 @@ router.delete("/:id", ...employer, async (req, res, next) => {
         409,
         "Lowongan memiliki lamaran. Tutup lowongan untuk menyimpan riwayat.",
       );
-    // Lowongan yang ditandai atau dilaporkan disimpan sebagai bukti, supaya
-    // menghapusnya tidak menurunkan penilaian perusahaan.
+    // Lowongan berlabel Bahaya atau yang sudah dilaporkan disimpan sebagai bukti,
+    // supaya menghapusnya tidak menurunkan penilaian perusahaan.
     const flagged = await pool.query(
-      `SELECT id FROM jobs j WHERE id=$1 AND (risk_level IN ('sedang','tinggi')
+      `SELECT id FROM jobs j WHERE id=$1 AND owner_id=$2 AND (risk_level='tinggi'
          OR EXISTS (SELECT 1 FROM job_reports r WHERE r.job_id=j.id))`,
-      [req.params.id],
+      [req.params.id, req.userId],
     );
     if (flagged.rowCount)
       return fail(
         res,
         409,
-        "Lowongan ini ditandai atau dilaporkan, jadi riwayatnya disimpan. Tutup lowongan untuk berhenti menerima lamaran.",
+        "Lowongan ini berlabel Bahaya atau sudah dilaporkan, jadi riwayatnya disimpan. Tutup lowongan untuk berhenti menerima lamaran.",
       );
     // Bookmark ikut terhapus bersama lowongan, jadi catat pemiliknya sebelum DELETE.
     const saved = await scope.accountsRelatedTo("job", req.params.id);

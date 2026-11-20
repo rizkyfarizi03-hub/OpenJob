@@ -27,6 +27,7 @@ router.get("/", async (req, res, next) => {
       });
     }
 
+    await require("../admins").syncRole(pool, result.rows[0]);
     return res.status(200).json({
       status: "success",
       data: result.rows[0],

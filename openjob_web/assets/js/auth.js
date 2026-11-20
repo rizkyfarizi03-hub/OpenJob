@@ -75,7 +75,7 @@ function auth(register, p) {
         )) +
     "</p>" +
     (state.demo || state.publicDemo
-      ? '<div class="notice">Akun contoh · password <strong>DemoOpenJob123!</strong><br>Pelamar: pelamar@example.com<br>Perekrut: perekrut@example.com<br>' +
+      ? '<div class="notice">Akun contoh · password <strong>DemoOpenJob123!</strong><br>Pelamar: pelamar@example.com<br>Perekrut: perekrut@example.com<br>Admin: admin@example.com<br>' +
         (state.publicDemo
           ? "Akun contoh dipakai bersama pengunjung lain."
           : "Data demo hilang saat server dihentikan.") +

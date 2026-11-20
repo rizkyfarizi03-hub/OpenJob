@@ -91,6 +91,16 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       created_at: ago(120 * B.DAY),
       email_verified_at: ago(120 * B.DAY),
     },
+    // Di situs asli, admin ditentukan lewat ADMIN_EMAILS; demo menyetelnya ke akun ini.
+    {
+      id: "demo-admin",
+      name: "Admin OpenJob",
+      email: "admin@example.com",
+      password_hash: demoHash,
+      role: "admin",
+      created_at: ago(150 * B.DAY),
+      email_verified_at: ago(150 * B.DAY),
+    },
   ];
   const company = new Map();
   const companyRows = [],

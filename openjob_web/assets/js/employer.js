@@ -164,18 +164,24 @@ async function employer(section, params = new URLSearchParams()) {
             " · " +
             esc(x.location_city || label(x.location_type)) +
             "</small></td><td>" +
-            statusTag(x.status) +
+            (x.moderated_at
+              ? '<span class="tag risk">Diturunkan admin</span>'
+              : statusTag(x.status)) +
             '</td><td class="risk-cell">' +
             riskDetail(x) +
             "</td><td>" +
             x.applicant_count +
             '</td><td><div class="actions"><button class="btn secondary small" data-action="job-form" data-id="' +
             esc(x.id) +
-            '">Edit</button><button class="btn secondary small" data-action="toggle-job" data-id="' +
-            esc(x.id) +
-            '">' +
-            (x.status === "open" ? "Tutup" : "Buka") +
-            '</button><button class="btn danger small" data-action="delete-job" data-id="' +
+            '">Edit</button>' +
+            (x.moderated_at
+              ? ""
+              : '<button class="btn secondary small" data-action="toggle-job" data-id="' +
+                esc(x.id) +
+                '">' +
+                (x.status === "open" ? "Tutup" : "Buka") +
+                "</button>") +
+            '<button class="btn danger small" data-action="delete-job" data-id="' +
             esc(x.id) +
             '">Hapus</button>' +
             link("#/jobs/" + x.id, "Lihat", "text-link") +

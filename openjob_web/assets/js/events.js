@@ -217,6 +217,14 @@ document.addEventListener("submit", async (event) => {
       );
       dialog.close();
       toast(result.message || "Laporan terkirim");
+    } else if (type === "moderate") {
+      await send("/jobs/" + form.dataset.id + "/moderation", "PUT", {
+        action: "close",
+        note: data.moderation_note || "",
+      });
+      dialog.close();
+      toast("Lowongan diturunkan");
+      await route();
     } else if (type === "category") {
       await send(
         "/categories" + (form.dataset.id ? "/" + form.dataset.id : ""),
@@ -359,7 +367,19 @@ document.addEventListener("click", async (event) => {
         return;
       }
       reportForm(id);
-    } else if (action === "verify-company-email") {
+    } else if (action === "moderate-job") moderateForm(id);
+    else if (action === "restore-job")
+      await confirmAction(
+        "Pulihkan lowongan?",
+        "Lowongan tetap tertutup, tetapi perekrut bisa membukanya kembali.",
+        async () => {
+          await send("/jobs/" + id + "/moderation", "PUT", {
+            action: "restore",
+          });
+          toast("Lowongan dipulihkan");
+        },
+      );
+    else if (action === "verify-company-email") {
       button.disabled = true;
       try {
         const result = await send(
@@ -377,7 +397,7 @@ document.addEventListener("click", async (event) => {
         "Hapus lowongan?",
         'Lowongan "' +
           (j?.title || "") +
-          '" akan dihapus permanen. Lowongan yang sudah punya pelamar tidak bisa dihapus dan hanya bisa ditutup.',
+          '" akan dihapus permanen. Lowongan yang sudah punya pelamar, berlabel Bahaya, atau pernah dilaporkan tidak bisa dihapus dan hanya bisa ditutup.',
         async () => {
           await api("/jobs/" + id, { method: "DELETE" });
           toast("Lowongan dihapus");
