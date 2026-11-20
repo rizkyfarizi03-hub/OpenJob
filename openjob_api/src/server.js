@@ -14,6 +14,14 @@ const profileRoutes = require("./routes/profile");
 const documentsRoutes = require("./routes/documents");
 
 const app = express();
+// Di belakang nginx atau load balancer, isi TRUST_PROXY dengan jumlah proxy (misalnya 1)
+// supaya req.ip berisi IP pengunjung, bukan IP proxy. Tanpa proxy, biarkan kosong.
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy)
+  app.set(
+    "trust proxy",
+    /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
+  );
 
 // Middleware JSON
 app.use(express.json());

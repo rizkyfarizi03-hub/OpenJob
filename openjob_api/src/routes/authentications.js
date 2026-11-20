@@ -18,16 +18,31 @@ router.post("/", async (req, res, next) => {
     password: password.required(),
   }).validate(req.body);
   if (error) return fail(res, 400, error.message);
+  // Hanya login gagal yang dihitung: per pasangan IP dan email (menebak password satu
+  // akun), dan per IP (mencoba banyak akun sekaligus).
   const now = Date.now();
   for (const [k, v] of attempts) if (v.until <= now) attempts.delete(k);
-  const key = req.ip;
-  const entry = attempts.get(key) || { count: 0, until: now + 15 * 60 * 1000 };
-  if (entry.count >= 30) {
-    res.set("Retry-After", String(Math.ceil((entry.until - now) / 1000)));
+  const keys = [
+    ["account:" + req.ip + ":" + value.email, 10],
+    ["ip:" + req.ip, 50],
+  ];
+  const blocked = keys
+    .map(([key, limit]) => [attempts.get(key), limit])
+    .find(([entry, limit]) => entry && entry.count >= limit);
+  if (blocked) {
+    res.set("Retry-After", String(Math.ceil((blocked[0].until - now) / 1000)));
     return fail(res, 429, "Terlalu banyak percobaan masuk. Coba lagi nanti.");
   }
-  entry.count++;
-  attempts.set(key, entry);
+  const failed = () => {
+    for (const [key] of keys) {
+      const entry = attempts.get(key) || {
+        count: 0,
+        until: Date.now() + 15 * 60 * 1000,
+      };
+      entry.count++;
+      attempts.set(key, entry);
+    }
+  };
   let client;
   try {
     client = await pool.connect();
@@ -38,6 +53,7 @@ router.post("/", async (req, res, next) => {
     );
     const user = result.rows[0];
     if (!user || !(await bcrypt.compare(value.password, user.password_hash))) {
+      failed();
       await client.query("ROLLBACK");
       return fail(res, 401, "Email atau password salah");
     }
