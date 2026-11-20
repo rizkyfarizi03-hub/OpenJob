@@ -167,8 +167,14 @@ async function api(path, options = {}, retry = true) {
     if (!r.ok) throw Error("Dokumen tidak tersedia atau akses ditolak");
     const blob = await r.blob(),
       disp = r.headers.get("content-disposition") || "",
+      utf8 = disp.match(/filename\*=UTF-8''([^;]+)/i),
       m = disp.match(/filename="?([^";]+)"?/i);
-    return { blob, filename: m ? m[1].trim() : "cv.pdf" };
+    // filename* membawa nama asli (UTF-8); filename hanya cadangan ASCII.
+    let filename = m ? m[1].trim() : "cv.pdf";
+    try {
+      if (utf8) filename = decodeURIComponent(utf8[1]);
+    } catch {}
+    return { blob, filename };
   }
   const result = await r
     .json()

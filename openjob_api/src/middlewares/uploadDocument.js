@@ -3,6 +3,8 @@ const { storage } = require("../documentStore");
 
 const upload = multer({
   storage,
+  // Peramban mengirim nama file dalam UTF-8; bawaan multer membacanya sebagai latin1.
+  defParamCharset: "utf8",
   limits: {
     fileSize: 5 * 1024 * 1024,
     files: 1,

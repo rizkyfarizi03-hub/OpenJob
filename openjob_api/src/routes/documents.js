@@ -8,61 +8,104 @@ const store = require("../documentStore");
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 router.use(verify, identity);
-router.post("/", roles("user"), upload, async (req, res, next) => {
-  const file = req.file,
-    id = randomUUID();
-  store.prepare(file);
-  let db;
+// Batas CV per akun dan unggahan per jam, supaya satu akun tidak bisa memenuhi
+// disk server atau menyibukkan pemeriksa PDF. Dicek sebelum file diterima.
+const MAX_DOCUMENTS = 10,
+  UPLOADS_PER_HOUR = 20;
+const uploads = new Map();
+async function uploadAllowed(req, res, next) {
   try {
-    const valid = await require("../validatePdf")(await store.read(file));
-    if (!valid) {
-      await store.discard(file);
+    const now = Date.now();
+    for (const [k, v] of uploads) if (v.until <= now) uploads.delete(k);
+    const entry = uploads.get(req.userId) || { count: 0, until: now + 3600000 };
+    if (entry.count >= UPLOADS_PER_HOUR) {
+      res.set("Retry-After", String(Math.ceil((entry.until - now) / 1000)));
       return fail(
         res,
-        400,
-        "PDF tidak valid, rusak, kosong, atau terkunci. Unggah PDF tanpa password.",
+        429,
+        "Terlalu banyak unggahan CV dalam satu jam. Coba lagi nanti.",
       );
     }
-    db = await pool.connect();
-    await db.query("BEGIN");
-    await db.query(
-      "INSERT INTO documents(id,user_id,filename,original_name,mime_type,size) VALUES($1,$2,$3,$4,$5,$6)",
-      [
-        id,
-        req.userId,
-        file.filename,
-        file.originalname,
-        file.mimetype,
-        file.size,
-      ],
+    const { rows } = await pool.query(
+      "SELECT COUNT(*)::int AS n FROM documents WHERE user_id=$1",
+      [req.userId],
     );
-    await store.save(db, file);
-    await db.query("COMMIT");
-    res.status(201).json({
-      status: "success",
-      data: {
-        documentId: id,
-        filename: file.filename,
-        originalName: file.originalname,
-        size: file.size,
-      },
-    });
-  } catch (e) {
-    if (db) await db.query("ROLLBACK").catch(() => {});
-    await store.discard(file).catch(() => {});
-    if (e.code === "PDF_VALIDATION_TIMEOUT") {
-      res.set("Retry-After", "5");
+    if (rows[0].n >= MAX_DOCUMENTS)
       return fail(
         res,
-        503,
-        "Pemeriksaan PDF belum selesai. Server mungkin sedang sibuk atau dokumen terlalu rumit. Coba unggah kembali.",
+        409,
+        "Anda sudah menyimpan " +
+          MAX_DOCUMENTS +
+          " CV. Hapus CV lama yang tidak dipakai sebelum mengunggah yang baru.",
       );
-    }
+    entry.count++;
+    uploads.set(req.userId, entry);
+    next();
+  } catch (e) {
     next(e);
-  } finally {
-    db?.release();
   }
-});
+}
+router.post(
+  "/",
+  roles("user"),
+  uploadAllowed,
+  upload,
+  async (req, res, next) => {
+    const file = req.file,
+      id = randomUUID();
+    store.prepare(file);
+    let db;
+    try {
+      const valid = await require("../validatePdf")(await store.read(file));
+      if (!valid) {
+        await store.discard(file);
+        return fail(
+          res,
+          400,
+          "PDF tidak valid, rusak, kosong, atau terkunci. Unggah PDF tanpa password.",
+        );
+      }
+      db = await pool.connect();
+      await db.query("BEGIN");
+      await db.query(
+        "INSERT INTO documents(id,user_id,filename,original_name,mime_type,size) VALUES($1,$2,$3,$4,$5,$6)",
+        [
+          id,
+          req.userId,
+          file.filename,
+          file.originalname,
+          file.mimetype,
+          file.size,
+        ],
+      );
+      await store.save(db, file);
+      await db.query("COMMIT");
+      res.status(201).json({
+        status: "success",
+        data: {
+          documentId: id,
+          filename: file.filename,
+          originalName: file.originalname,
+          size: file.size,
+        },
+      });
+    } catch (e) {
+      if (db) await db.query("ROLLBACK").catch(() => {});
+      await store.discard(file).catch(() => {});
+      if (e.code === "PDF_VALIDATION_TIMEOUT") {
+        res.set("Retry-After", "5");
+        return fail(
+          res,
+          503,
+          "Pemeriksaan PDF belum selesai. Server mungkin sedang sibuk atau dokumen terlalu rumit. Coba unggah kembali.",
+        );
+      }
+      next(e);
+    } finally {
+      db?.release();
+    }
+  },
+);
 router.get("/", roles("user"), async (req, res, next) => {
   try {
     const { rows } = await pool.query(
@@ -86,10 +129,11 @@ router.get("/:id", async (req, res, next) => {
     if (!rows.length)
       return fail(res, 404, "Dokumen tidak ditemukan atau akses ditolak");
     const rawName = rows[0].original_name || "cv.pdf";
-    const safeName = rawName.replace(/["\r\n\\]/g, "").trim() || "cv.pdf";
+    const safeName = rawName.replace(/["\r\n\\/]/g, "").trim() || "cv.pdf";
+    // res.attachment menulis filename* (UTF-8) sehingga nama non-ASCII tidak membuat header rusak.
+    res.attachment(safeName);
     res.set({
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${safeName}"`,
       "Access-Control-Expose-Headers": "Content-Disposition",
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",

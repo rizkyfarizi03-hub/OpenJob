@@ -681,9 +681,9 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
       });
       assert.equal(pdf.status, 200);
       assert.equal(pdf.headers.get("content-type"), "application/pdf");
-      assert.equal(
+      assert.match(
         pdf.headers.get("content-disposition"),
-        'attachment; filename="cv.pdf"',
+        /^attachment; filename="?cv\.pdf"?$/,
       );
       assert.match(await pdf.text(), /^%PDF-/);
       assert.equal(
