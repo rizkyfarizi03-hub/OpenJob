@@ -344,6 +344,16 @@ test("email verification: unverified preparation, publishing gates, token lifecy
     "PUT",
     employer.token,
   );
+  // Akun yang belum terverifikasi tidak boleh menyuruh situs mengirim email.
+  await sandbox.pool.query(
+    "UPDATE users SET email_verified_at=NULL WHERE id=$1",
+    [employer.id],
+  );
+  assert.equal((await verifyCompany()).code, 403);
+  await sandbox.pool.query(
+    "UPDATE users SET email_verified_at=NOW() WHERE id=$1",
+    [employer.id],
+  );
   assert.equal((await verifyCompany()).code, 202);
   const companyRequest = (
     await sandbox.pool.query(
@@ -368,7 +378,9 @@ test("email verification: unverified preparation, publishing gates, token lifecy
     companyMail.subject,
     "Verifikasi email resmi perusahaan di OpenJob",
   );
-  assert.match(companyMail.text, /New Company/);
+  // Nama perusahaan diisi bebas oleh pemilik akun, jadi tidak dimasukkan ke email
+  // yang dikirim ke alamat yang belum terbukti.
+  assert.doesNotMatch(companyMail.text, /New Company/);
   const companyToken = new URLSearchParams(
     new URL(companyMail.text.match(/http[^\s]+/)[0]).hash.split("?")[1],
   ).get("token");
@@ -403,6 +415,40 @@ test("email verification: unverified preparation, publishing gates, token lifecy
       .email_verified_at,
     null,
   );
+  // Paling banyak 5 email verifikasi perusahaan per akun dalam 24 jam.
+  const age = () =>
+    sandbox.pool.query(
+      "UPDATE email_verification_requests SET created_at=created_at-INTERVAL '2 minutes' WHERE company_id=$1",
+      [companyId],
+    );
+  for (let i = 0; i < 4; i++) {
+    await age();
+    assert.equal((await verifyCompany()).code, 202, "permintaan ke-" + (i + 2));
+  }
+  await age();
+  const capped = await verifyCompany();
+  assert.equal(capped.code, 429);
+  // Nama akun diisi bebas, jadi tidak ikut ke email verifikasi akun.
+  const spoof = await call("/users", {
+    name: "Klik phish.example sekarang",
+    email: "verification-spoof@example.com",
+    password: candidate.password,
+  });
+  assert.equal(spoof.code, 201);
+  const spoofStart = sent.length,
+    spoofMails = [];
+  await publisher.dispatch(channel);
+  for (const message of sent
+    .slice(spoofStart)
+    .filter((m) => m.queue === "verify"))
+    await consumer.notifyVerification(message, {
+      sendMail: async (m) => spoofMails.push(m),
+    });
+  const spoofMail = spoofMails.find(
+    (m) => m.to === "verification-spoof@example.com",
+  );
+  assert.ok(spoofMail, "email verifikasi akun terkirim");
+  assert.doesNotMatch(spoofMail.text, /phish/);
   const saved = process.env.PASSWORD_RESET_KEY;
   delete process.env.PASSWORD_RESET_KEY;
   const noConfig = await call("/users", {

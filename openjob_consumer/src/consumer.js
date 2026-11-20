@@ -176,14 +176,10 @@ async function deliver(message, mailer, kind) {
                 ? "Verifikasi email resmi perusahaan di OpenJob"
                 : "Verifikasi email akun OpenJob",
               text: companyMail
-                ? "Halo,\n\nAlamat ini didaftarkan sebagai email resmi " +
-                  a.applicant_name +
-                  " di OpenJob. Konfirmasikan melalui tautan berikut:\n" +
+                ? "Halo,\n\nAlamat ini didaftarkan sebagai email resmi sebuah perusahaan di OpenJob. Konfirmasikan melalui tautan berikut:\n" +
                   require("./resetLink").verification(row) +
                   "\n\nTautan berlaku 24 jam dan hanya dapat digunakan sekali. Setelah dikonfirmasi, profil perusahaan mendapat tanda Terverifikasi. Jika perusahaan Anda tidak mendaftar di OpenJob, abaikan pesan ini."
-                : "Halo " +
-                  a.applicant_name +
-                  ",\n\nKonfirmasikan alamat email akun OpenJob Anda melalui tautan berikut:\n" +
+                : "Halo,\n\nKonfirmasikan alamat email akun OpenJob Anda melalui tautan berikut:\n" +
                   require("./resetLink").verification(row) +
                   "\n\nTautan berlaku 24 jam dan hanya dapat digunakan sekali. Verifikasi diperlukan sebelum melamar atau menerbitkan lowongan. Jika Anda tidak membuat akun atau mengganti email ini, abaikan pesan ini.",
             }
@@ -193,9 +189,7 @@ async function deliver(message, mailer, kind) {
                 messageId: "<password-reset-" + p.id + "@openjob.local>",
                 subject: "Ganti password akun OpenJob",
                 text:
-                  "Halo " +
-                  a.applicant_name +
-                  ",\n\nGunakan tautan berikut untuk mengganti password akun OpenJob Anda:\n" +
+                  "Halo,\n\nGunakan tautan berikut untuk mengganti password akun OpenJob Anda:\n" +
                   require("./resetLink")(row) +
                   "\n\nTautan berlaku 30 menit sejak permintaan dan hanya dapat digunakan sekali. Jika Anda tidak meminta perubahan ini, abaikan email ini. Password Anda belum berubah.",
               }

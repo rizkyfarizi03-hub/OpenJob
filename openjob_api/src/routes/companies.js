@@ -3,7 +3,7 @@ const Joi = require("joi");
 const { randomUUID } = require("crypto");
 const pool = require("../database");
 const verify = require("../middlewares/verifyToken");
-const { identity, roles } = require("../middlewares/access");
+const { identity, roles, verified } = require("../middlewares/access");
 const cachedResponse = require("../cachedResponse");
 const scope = require("../cacheScope");
 const multer = require("multer");
@@ -198,7 +198,8 @@ router.put("/:id", ...employer, async (req, res, next) => {
   }
 });
 // Kirim tautan verifikasi ke email resmi perusahaan.
-router.post("/:id/email-verification", ...employer, async (req, res, next) => {
+const COMPANY_MAIL_PER_DAY = 5;
+router.post("/:id/email-verification", ...employer, verified, async (req, res, next) => {
   let db;
   try {
     db = await pool.connect();
@@ -244,8 +245,19 @@ router.post("/:id/email-verification", ...employer, async (req, res, next) => {
       "SELECT id FROM email_verification_requests WHERE company_id=$1 AND email=$2 AND created_at>NOW()-INTERVAL '1 minute' LIMIT 1",
       [company.id, company.email],
     );
-    if (!recent.rowCount)
+    if (!recent.rowCount) {
+      // Batas harian per akun, supaya situs tidak bisa dipakai mengirim email massal.
+      const today = await db.query(
+        "SELECT COUNT(*)::int AS n FROM email_verification_requests WHERE user_id=$1 AND company_id IS NOT NULL AND created_at>NOW()-INTERVAL '24 hours'",
+        [req.userId],
+      );
+      if (today.rows[0].n >= COMPANY_MAIL_PER_DAY)
+        return await abort(
+          429,
+          "Batas pengiriman email verifikasi hari ini sudah tercapai. Coba lagi besok.",
+        );
       await verification.enqueueCompany(db, company, req.userId);
+    }
     await db.query("COMMIT");
     res.status(202).json({
       status: "success",
