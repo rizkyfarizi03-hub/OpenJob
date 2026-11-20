@@ -12,7 +12,9 @@ router.use((req, res, next) => {
   require("../middlewares/verifyToken")(req, res, (error) =>
     error
       ? next(error)
-      : identity(req, res, () => roles("admin")(req, res, next)),
+      : identity(req, res, (e) =>
+          e ? next(e) : roles("admin")(req, res, next),
+        ),
   );
 });
 
@@ -21,7 +23,7 @@ const verifyToken = require("../middlewares/verifyToken");
 
 // Validasi Category dengan Joi
 const categorySchema = Joi.object({
-  name: Joi.string().trim().min(1).required(),
+  name: Joi.string().trim().min(1).max(100).required(),
 });
 
 // Tambah Category

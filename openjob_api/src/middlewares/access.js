@@ -33,7 +33,7 @@ const verified = (req, res, next) => {
       status: "failed",
       code: "EMAIL_VERIFICATION_REQUIRED",
       message:
-        "Verifikasi email Anda sebelum melamar atau menerbitkan lowongan.",
+        "Verifikasi email akun Anda terlebih dahulu untuk memakai fitur ini.",
     });
   next();
 };

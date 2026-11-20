@@ -9,7 +9,7 @@ test("OpenJob cache: X-Data-Source, invalidasi, dan isolasi antar akun", async (
   const server = await new Promise((resolve) => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
-  const base = "http://127.0.0.1:" + server.address().port;
+  const base = "http://127.0.0.1:" + server.address().port + "/api";
   t.after(async () => {
     await new Promise((r) => server.close(r));
     await sandbox.close();

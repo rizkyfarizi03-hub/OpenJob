@@ -80,41 +80,6 @@ app.get("/", (req, res) => {
   res.sendFile(path.resolve(__dirname, "../../openjob_web/index.html"));
 });
 
-// Routes Documents
-app.use("/documents", documentsRoutes);
-
-// Routes Users
-app.use("/users", usersRoutes);
-
-// Routes Authentications
-app.use("/authentications", authenticationsRoutes);
-
-// Routes Companies
-app.use("/companies", companiesRoutes);
-
-// Routes Categories
-app.use("/categories", categoriesRoutes);
-
-// Routes Jobs
-app.use("/jobs", jobsRoutes);
-
-// Routes Applications
-app.use("/applications", applicationsRoutes);
-
-// Routes Bookmarks
-app.use("/", bookmarksRoutes);
-
-// Routes Profile
-app.use("/profile", profileRoutes);
-
-// Halaman Utama
-app.get("/health", (req, res) => {
-  return res.status(200).json({
-    status: "success",
-    message: "OpenJob RESTful API berhasil dijalankan!",
-  });
-});
-
 // Middleware untuk endpoint yang tidak ditemukan
 app.use((req, res) => {
   return res.status(404).json({
@@ -146,6 +111,16 @@ const PORT = process.env.PORT || 3000;
 
 // Menjalankan HTTP Server
 if (require.main === module) {
+  const config = require("./checkConfig").problems();
+  if (config.length) {
+    console.error(
+      "Server tidak dinyalakan. Perbaiki .env:\n- " + config.join("\n- "),
+    );
+    console.error(
+      "Buat secret acak: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
+    );
+    process.exit(1);
+  }
   require("./documentCleanup").start();
   app.listen(PORT, HOST, () => {
     console.log(`Server berjalan di http://${HOST}:${PORT}`);

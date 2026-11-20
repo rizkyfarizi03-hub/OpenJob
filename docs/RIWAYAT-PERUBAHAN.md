@@ -192,9 +192,20 @@ Database yang sudah ada perlu `npm run migrate` untuk fitur logo. Pengujian: `te
 
 ## Mode Vercel — 14 November 2026
 
-- `api/index.js` menyusun API dan fungsi kirim email consumer dalam satu fungsi tanpa RabbitMQ dan Redis. Email dikirim setelah respons lewat `waitUntil`, dengan tabel outbox dan aturan retry yang sama. Panduan: [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md).
+- `api/index.js` menyusun API dan fungsi kirim email consumer dalam satu fungsi tanpa RabbitMQ dan Redis. Email dikirim setelah respons lewat `waitUntil`, dengan tabel outbox dan aturan retry yang sama. Mode ini kemudian dihapus karena deploy diarahkan ke AWS.
 - `OPENJOB_DOCUMENT_STORAGE=database` menyimpan CV di tabel `document_files` (migrasi `1793600000000_document_files.js`). Bawaannya tetap folder.
 - `DATABASE_URL` (opsional) didukung oleh API dan consumer; tanpa itu tetap memakai variabel `PG*`.
 - `OPENJOB_PUBLIC_DEMO=1` mengunci email dan password akun contoh serta menampilkan banner demo.
 - Pendaftaran dibatasi 10 kali per 15 menit per IP di semua mode.
 - Data contoh dipindah ke `openjob_api/dev/demoSeed.cjs` agar bisa dipakai saat build tanpa PGlite.
+
+## Keamanan dan moderasi — 21 November 2026
+
+- **Aturan kata kunci.** Hanya frasa penyangkalan ("tidak dipungut biaya", "gratis biaya pelatihan") yang diabaikan; sisa kalimat tetap diperiksa, jadi "tanpa biaya pendaftaran, cukup setor deposit" tetap Bahaya. Teks yang dikirim ke Gemini tidak bisa lagi menutup tag datanya.
+- **Email.** Verifikasi email perusahaan butuh akun terverifikasi dan dibatasi 5 kali per 24 jam. Nama perusahaan dan nama akun tidak lagi dimasukkan ke email verifikasi dan reset password.
+- **Bukti penipuan.** Lowongan berlabel Bahaya atau yang pernah dilaporkan tidak bisa dihapus, hanya ditutup. Lowongan berlabel Bahaya tidak menerima lamaran. Saat perusahaan masuk atau keluar dari label Bahaya, lowongan aktifnya dinilai ulang. Melapor butuh akun terverifikasi.
+- **Admin.** `ADMIN_EMAILS` menentukan akun admin. Admin bisa menurunkan dan memulihkan lowongan (`PUT /api/jobs/:id/moderation`, migrasi `1794400000000_job_moderation.js`).
+- **Batas.** Login hanya menghitung percobaan gagal, per IP dan email serta per IP. `TRUST_PROXY` membuat batas ini memakai IP pengunjung di belakang proxy. CV dibatasi 10 per akun dan 20 unggahan per jam. Nama file CV non-ASCII tersimpan utuh.
+- **Lainnya.** Server tidak menyala dengan secret lemah. Jalur API lama tanpa `/api` dihapus. Nama kategori maksimal 100 karakter. Di kartu lowongan, label hasil pemeriksaan hanya tampil untuk Bahaya dan Sedang.
+
+Database yang sudah ada perlu `npm run migrate`.

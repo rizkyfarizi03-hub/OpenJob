@@ -42,6 +42,10 @@ test("admin dari ADMIN_EMAILS, moderasi lowongan, dan lamaran ke lowongan Bahaya
   const role = async (user) =>
     (await call("/profile", "GET", null, user.token)).body.data.role;
 
+  // API hanya tersedia di /api; jalur lama tanpa /api sudah dihapus.
+  const root = base.replace(/\/api$/, "");
+  assert.equal((await fetch(root + "/jobs")).status, 404);
+  assert.equal((await fetch(root + "/categories")).status, 404);
   // Email di ADMIN_EMAILS baru menjadi admin setelah emailnya terverifikasi.
   const kepala = await account("Kepala", "user", false);
   assert.equal(await role(kepala), "user");
@@ -57,6 +61,17 @@ test("admin dari ADMIN_EMAILS, moderasi lowongan, dan lamaran ke lowongan Bahaya
   assert.equal(
     (await call("/jobs/reports", "GET", null, kepala.token)).code,
     200,
+  );
+  // Nama kategori dibatasi 100 karakter, sama seperti formulirnya.
+  assert.equal(
+    (await call("/categories", "POST", { name: "K".repeat(101) }, kepala.token))
+      .code,
+    400,
+  );
+  assert.equal(
+    (await call("/categories", "POST", { name: "Kategori Uji" }, kepala.token))
+      .code,
+    201,
   );
   // Dikeluarkan dari ADMIN_EMAILS: hak admin langsung dicabut.
   process.env.ADMIN_EMAILS = "lain@example.com";
@@ -108,6 +123,20 @@ test("admin dari ADMIN_EMAILS, moderasi lowongan, dan lamaran ke lowongan Bahaya
   assert.equal(apply.code, 409);
   assert.match(apply.body.message, /Bahaya/);
 
+  // Akun yang belum terverifikasi tidak bisa melapor, supaya akun palsu tidak bisa
+  // menjatuhkan lowongan orang lain.
+  const belum = await account("BelumVerifikasi", "user", false);
+  assert.equal(
+    (
+      await call(
+        "/jobs/" + job + "/reports",
+        "POST",
+        { reason: "lainnya" },
+        belum.token,
+      )
+    ).code,
+    403,
+  );
   // Hanya admin yang bisa menurunkan lowongan.
   const moderate = (token, body) =>
     call("/jobs/" + job + "/moderation", "PUT", body, token);

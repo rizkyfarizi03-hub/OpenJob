@@ -35,7 +35,7 @@ Browser ──► openjob_api (Express) ──► PostgreSQL
 | `openjob_api` | REST API, publisher RabbitMQ, dan penyaji frontend |
 | `openjob_consumer` | Worker terpisah yang mengirim email dari antrean |
 | `openjob_web` | Frontend HTML, CSS, dan JavaScript tanpa proses build |
-| `docs/` | Panduan menjalankan, deploy, pengujian, dan backup |
+| `docs/` | Panduan menjalankan, gambaran fitur, dan riwayat perubahan |
 
 API dan consumer adalah dua aplikasi Node.js independen. Keduanya tidak saling mengimpor kode dan hanya berbagi database serta broker.
 

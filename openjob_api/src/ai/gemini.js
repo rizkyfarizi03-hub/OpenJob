@@ -56,7 +56,11 @@ async function nilai(namaAturan, tag, text) {
               "<" +
               tag +
               ">\n" +
-              String(text).slice(0, 12000) +
+              // < dan > diganti agar teks tidak bisa menutup tag data.
+              String(text)
+                .slice(0, 12000)
+                .replace(/</g, "‹")
+                .replace(/>/g, "›") +
               "\n</" +
               tag +
               ">",

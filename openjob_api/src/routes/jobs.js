@@ -3,7 +3,7 @@ const Joi = require("joi");
 const { randomUUID } = require("crypto");
 const pool = require("../database");
 const verify = require("../middlewares/verifyToken");
-const { identity, roles } = require("../middlewares/access");
+const { identity, roles, verified } = require("../middlewares/access");
 const scope = require("../cacheScope");
 const jobRisk = require("../ai/periksaLowongan");
 const employer = [verify, identity, roles("employer", "admin")];
@@ -169,37 +169,43 @@ router.get(
     }
   },
 );
-router.post("/:id/reports", verify, identity, async (req, res, next) => {
-  try {
-    const { error, value } = Joi.object({
-      reason: Joi.string()
-        .valid(...REPORT_REASONS)
-        .required(),
-      note: Joi.string().trim().max(1000).allow("").default(""),
-    }).validate(req.body);
-    if (error) return fail(res, 400, "Pilih alasan laporan yang tersedia");
-    const job = await pool.query("SELECT owner_id FROM jobs WHERE id=$1", [
-      req.params.id,
-    ]);
-    if (!job.rowCount) return fail(res, 404, "Lowongan tidak ditemukan");
-    if (job.rows[0].owner_id === req.userId)
-      return fail(res, 400, "Anda tidak bisa melaporkan lowongan sendiri");
-    await pool.query(
-      "INSERT INTO job_reports(id,job_id,user_id,reason,note) VALUES($1,$2,$3,$4,$5)",
-      [randomUUID(), req.params.id, req.userId, value.reason, value.note],
-    );
-    // Laporan ikut dihitung saat lowongan diperiksa ulang.
-    jobRisk.schedule(req.params.id);
-    res.status(201).json({
-      status: "success",
-      message: "Terima kasih. Laporan Anda akan ditinjau.",
-    });
-  } catch (e) {
-    if (e.code === "23505")
-      return fail(res, 409, "Anda sudah melaporkan lowongan ini");
-    next(e);
-  }
-});
+router.post(
+  "/:id/reports",
+  verify,
+  identity,
+  verified,
+  async (req, res, next) => {
+    try {
+      const { error, value } = Joi.object({
+        reason: Joi.string()
+          .valid(...REPORT_REASONS)
+          .required(),
+        note: Joi.string().trim().max(1000).allow("").default(""),
+      }).validate(req.body);
+      if (error) return fail(res, 400, "Pilih alasan laporan yang tersedia");
+      const job = await pool.query("SELECT owner_id FROM jobs WHERE id=$1", [
+        req.params.id,
+      ]);
+      if (!job.rowCount) return fail(res, 404, "Lowongan tidak ditemukan");
+      if (job.rows[0].owner_id === req.userId)
+        return fail(res, 400, "Anda tidak bisa melaporkan lowongan sendiri");
+      await pool.query(
+        "INSERT INTO job_reports(id,job_id,user_id,reason,note) VALUES($1,$2,$3,$4,$5)",
+        [randomUUID(), req.params.id, req.userId, value.reason, value.note],
+      );
+      // Laporan ikut dihitung saat lowongan diperiksa ulang.
+      jobRisk.schedule(req.params.id);
+      res.status(201).json({
+        status: "success",
+        message: "Terima kasih. Laporan Anda akan ditinjau.",
+      });
+    } catch (e) {
+      if (e.code === "23505")
+        return fail(res, 409, "Anda sudah melaporkan lowongan ini");
+      next(e);
+    }
+  },
+);
 router.get("/", list);
 router.get("/company/:companyId", list);
 router.get("/category/:categoryId", list);
