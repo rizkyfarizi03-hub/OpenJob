@@ -114,7 +114,7 @@ async function assess(company) {
 
 async function check(companyId) {
   const { rows } = await pool().query(
-    `SELECT c.id, c.owner_id, c.name, c.location, c.description, c.website, c.email,
+    `SELECT c.id, c.owner_id, c.risk_level AS previous_level, c.name, c.location, c.description, c.website, c.email,
        c.email_verified_at, c.logo_updated_at IS NOT NULL AS has_logo,
        (SELECT COUNT(*)::int FROM jobs j WHERE j.company_id=c.id AND j.risk_level='tinggi') AS flagged_jobs,
        (SELECT COUNT(*)::int FROM job_reports r JOIN jobs j ON j.id=r.job_id WHERE j.company_id=c.id) AS report_count
@@ -129,6 +129,17 @@ async function check(companyId) {
     [result.level, JSON.stringify(result.reasons), result.source, company.id],
   );
   await scope().companyChanged(company.id, company.owner_id);
+  // Penilaian lowongan memakai label Bahaya perusahaan, jadi lowongan aktifnya dinilai
+  // ulang saat perusahaan masuk atau keluar dari Bahaya. Hanya saat berubah, supaya
+  // pemeriksaan lowongan dan perusahaan tidak saling memicu tanpa henti.
+  if ((company.previous_level === "tinggi") !== (result.level === "tinggi")) {
+    const jobs = await pool().query(
+      "SELECT id FROM jobs WHERE company_id=$1 AND status='open'",
+      [company.id],
+    );
+    for (const job of jobs.rows)
+      await require("./periksaLowongan").schedule(job.id);
+  }
   return result;
 }
 

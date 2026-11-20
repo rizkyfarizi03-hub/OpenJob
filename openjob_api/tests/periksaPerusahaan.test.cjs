@@ -207,6 +207,41 @@ test("perusahaan dinilai otomatis, dan laporan lowongan tercatat untuk admin", a
     (await call("/companies/" + perusahaanLain, "GET")).body.data.risk_level,
     "sedang",
   );
+  // Begitu perusahaan berlabel Bahaya, lowongannya yang lain ikut dinilai ulang.
+  const posting = (title, description) =>
+    call(
+      "/jobs",
+      "POST",
+      {
+        category_id: "category-admin",
+        title,
+        description,
+        job_type: "full-time",
+        experience_level: "entry",
+        location_type: "remote",
+      },
+      lain.token,
+    );
+  const bersih = (
+    await posting(
+      "Staf Gudang",
+      "Mengelola stok barang, mencatat barang masuk dan keluar, serta menyiapkan pesanan pelanggan setiap hari kerja.",
+    )
+  ).body.data.id;
+  await waitFor("/jobs/" + bersih, (j) => j.risk_level === "rendah");
+  await posting(
+    "Admin Media Sosial",
+    "Kerja santai dari rumah. Pelamar wajib setor deposit Rp300 ribu ke rekening koordinator sebelum mulai bekerja.",
+  );
+  await waitFor(
+    "/companies/" + perusahaanLain,
+    (c) => c.risk_level === "tinggi",
+  );
+  const ikut = await waitFor(
+    "/jobs/" + bersih,
+    (j) => j.risk_level === "sedang",
+  );
+  assert.ok(ikut.risk_reasons.some((r) => /berlabel Bahaya/.test(r)));
   // Lowongan yang sudah dilaporkan juga tidak bisa dihapus.
   assert.equal(
     (await call("/jobs/" + job, "DELETE", null, owner.token)).code,
