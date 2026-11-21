@@ -94,7 +94,7 @@ async function companies(id, params = new URLSearchParams()) {
       companyRiskNotice(c) +
       '</section><div class="section-head"><h2>Lowongan aktif</h2></div><div class="job-grid">' +
       (d.jobs.length
-        ? d.jobs.map(card).join("")
+        ? d.jobs.map((j, i) => card(j, i)).join("")
         : empty(
             "Belum ada lowongan aktif",
             "Perusahaan ini belum membuka posisi baru.",

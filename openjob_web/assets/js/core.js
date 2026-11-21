@@ -12,6 +12,11 @@ const esc = (v) =>
       ],
   );
 const icons = {
+  leaf: '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15Z"/><path d="M5 19 13 11"/>',
+  shield:
+    '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
   search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
   pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>',
   bag: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12h18M10 12v3h4v-3"/>',
@@ -276,15 +281,16 @@ const formError = '<p class="form-error" role="alert"></p>';
 function renderHeader() {
   const r = location.hash || "#/";
   $("#header").innerHTML =
-    '<nav class="nav" aria-label="Navigasi utama"><a class="brand" href="#/" aria-label="OpenJob beranda"><span class="brand-mark">' +
-    icon("bag") +
-    '</span>openjob<span class="brand-dot">.</span></a><div class="nav-links">' +
+    '<nav class="nav" aria-label="Navigasi utama"><a class="brand" href="#/" aria-label="OpenJob beranda">' +
+    icon("leaf") +
+    'openjob</a><div class="nav-links">' +
     [
-      ["#/", "Beranda"],
-      ["#/jobs", "Cari Lowongan"],
+      ["#/jobs", "Cari lowongan"],
       ["#/companies", "Perusahaan"],
     ]
-      .map(([p, t]) => link(p, t, r === p ? "active" : ""))
+      .map(([p, t]) =>
+        link(p, t, r.split("?")[0].startsWith(p) ? "active" : ""),
+      )
       .join("") +
     '</div><div class="nav-actions">' +
     (state.user
@@ -302,6 +308,6 @@ function renderHeader() {
         ) +
         '<button class="btn ghost user-logout" data-action="logout">Keluar</button>'
       : link("#/login", "Masuk", "text-link") +
-        link("#/register?role=employer", "Pasang Lowongan")) +
+        link("#/register?role=employer", "Pasang lowongan", "btn light")) +
     "</div></nav>";
 }

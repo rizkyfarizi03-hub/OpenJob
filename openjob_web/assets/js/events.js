@@ -464,6 +464,12 @@ document.addEventListener("change", (e) => {
   // Logo langsung diunggah begitu berkas dipilih.
   if (e.target.matches?.("[data-form=company-logo] input[type=file]"))
     e.target.form.requestSubmit();
+  // Pilihan filter lowongan langsung diterapkan; isian teks menunggu Enter atau tombol.
+  if (
+    e.target.closest?.("[data-form=filters]") &&
+    (e.target.type === "radio" || e.target.tagName === "SELECT")
+  )
+    e.target.form.requestSubmit();
   if (e.target.id === "job-sort") {
     const p = new URLSearchParams(location.hash.split("?")[1]);
     p.delete("page");

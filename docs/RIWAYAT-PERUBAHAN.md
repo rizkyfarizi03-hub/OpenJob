@@ -209,3 +209,15 @@ Database yang sudah ada perlu `npm run migrate` untuk fitur logo. Pengujian: `te
 - **Lainnya.** Server tidak menyala dengan secret lemah. Jalur API lama tanpa `/api` dihapus. Nama kategori maksimal 100 karakter. Di kartu lowongan, label hasil pemeriksaan hanya tampil untuk Bahaya dan Sedang.
 
 Database yang sudah ada perlu `npm run migrate`.
+
+## Tampilan baru — 21 November 2026
+
+Mengikuti desain Figma "OpenJob — Redesign" (gabungan gaya profesional dan segar).
+
+- **Gaya dasar.** Warna toska untuk aksi, mint untuk latar, dan pasir untuk sorotan. Font Nunito Sans (OFL) disajikan dari server sendiri; font Inter dan Plus Jakarta Sans dihapus. Tombol dan label berbentuk pil, kartu bersudut 16. Logo daun, navigasi menyatu dengan latar, footer hijau tua.
+- **Beranda.** Judul baru, kolom cari pil, saring cepat (tanpa pengalaman, kerja dari rumah, paruh waktu, magang), papan tiga rambu pemeriksaan, bidang pekerjaan sebagai chip dengan jumlah lowongan, kartu lowongan dengan tombol Lamar, dan penjelasan tiga lapis pemeriksaan.
+- **Cari lowongan.** Satu lowongan per baris. Filter pilihan langsung diterapkan saat diklik. Filter aktif tampil sebagai chip yang bisa dihapus satu per satu, dan nomor halaman ditampilkan.
+- **Kartu lowongan.** Lowongan tanpa tanda bahaya diberi label "Diperiksa", bukan "Aman", karena pemeriksaan bukan jaminan. Lowongan Bahaya berlatar merah muda dan bertuliskan "Tidak bisa dilamar". Perusahaan dengan email resmi terverifikasi ditandai "Terverifikasi".
+- **Halaman lain.** Masuk, dasbor, detail, dan dialog memakai warna dan bentuk baru dengan susunan yang sama.
+
+Bagian desain yang belum didukung API sengaja tidak ditampilkan: filter hasil pemeriksaan, filter pendidikan, filter "gaji ditampilkan", dan jumlah lowongan bodong per minggu.

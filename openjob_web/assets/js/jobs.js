@@ -112,62 +112,117 @@ function descriptionHtml(text) {
 // Jumlah orang yang dibutuhkan, bila perekrut mengisinya.
 const openingsText = (j) => Number(j.openings) + " orang";
 const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;
-function card(j, i = 0) {
+// Rambu di kartu: Bahaya dan Sedang dengan alasannya di halaman detail; lowongan tanpa
+// tanda bahaya hanya bertanda "Diperiksa", bukan jaminan aman.
+const cardRisk = (j) =>
+  j.risk_level === "rendah"
+    ? '<span class="tag checked">' + icon("check") + "Diperiksa</span>"
+    : cardRiskTag(j);
+const bookmarkButton = (j) =>
+  !state.user || state.user.role === "user"
+    ? '<button class="icon-btn ' +
+      (state.bookmarks.has(j.id) ? "saved" : "") +
+      '" data-action="bookmark" data-id="' +
+      esc(j.id) +
+      '" aria-label="Simpan lowongan" aria-pressed="' +
+      state.bookmarks.has(j.id) +
+      '">' +
+      icon("bookmark") +
+      "</button>"
+    : "";
+// Ajakan di kartu: lowongan Bahaya tidak bisa dilamar, akun perekrut hanya melihat detail.
+const cardAction = (j) =>
+  j.risk_level === "tinggi"
+    ? '<span class="cant-apply">Tidak bisa dilamar</span>'
+    : link(
+        "#/jobs/" + j.id,
+        state.user && state.user.role !== "user" ? "Lihat detail" : "Lamar",
+        "btn small",
+      );
+const jobMeta = (j, withLevel) =>
+  '<p class="job-meta"><span>' +
+  icon("pin") +
+  esc(j.location_city || label(j.location_type)) +
+  "</span><span>" +
+  icon("bag") +
+  esc(
+    [label(j.job_type), j.location_city ? label(j.location_type) : ""]
+      .filter(Boolean)
+      .join(", "),
+  ) +
+  "</span>" +
+  (withLevel
+    ? "<span>" + icon("chart") + esc(label(j.experience_level)) + "</span>"
+    : "") +
+  "</p>";
+// Kartu lowongan. "row" dipakai di halaman cari: satu lowongan per baris.
+function card(j, i = 0, layout = "grid") {
   // Pada bookmark, created_at adalah waktu menyimpan; waktu publikasi ada di job_created_at.
   const posted = j.job_created_at || j.created_at;
-  const b =
-    !state.user || state.user.role === "user"
-      ? '<button class="icon-btn ' +
-        (state.bookmarks.has(j.id) ? "saved" : "") +
-        '" data-action="bookmark" data-id="' +
-        esc(j.id) +
-        '" aria-label="Simpan lowongan" aria-pressed="' +
-        state.bookmarks.has(j.id) +
-        '">' +
-        icon("bookmark") +
-        "</button>"
-      : "";
-  const flags =
-    (posted && isNew(posted) ? '<span class="tag new">Baru</span>' : "") +
-    cardRiskTag(j);
+  const time = posted
+    ? '<time datetime="' +
+      esc(new Date(posted).toISOString()) +
+      '" title="' +
+      esc(date(posted)) +
+      '">' +
+      ago(posted) +
+      "</time>"
+    : "";
+  const fresh =
+    posted && isNew(posted) ? '<span class="tag new">Baru</span>' : "";
+  const verified = j.company_email_verified_at
+    ? '<span class="verified">' + icon("check") + "Terverifikasi</span>"
+    : "";
+  const company =
+    '<p class="company-line">' +
+    link("#/companies/" + j.company_id, esc(j.company_name), "") +
+    verified +
+    "</p>";
+  const title = "<h3>" + link("#/jobs/" + j.id, esc(j.title), "") + "</h3>";
+  const cls =
+    "job-card " + layout + (j.risk_level === "tinggi" ? " flagged" : "");
+  if (layout === "row")
+    return (
+      '<article class="' +
+      cls +
+      '">' +
+      avatar(j.company_name, i, j.company_id, j.company_logo_updated_at) +
+      '<div class="row-main"><div class="row-title">' +
+      title +
+      cardRisk(j) +
+      fresh +
+      "</div>" +
+      company +
+      jobMeta(j, true) +
+      '</div><div class="row-side"><span class="salary">' +
+      esc(salary(j)) +
+      '</span><small class="muted">' +
+      time +
+      '</small><div class="row-actions">' +
+      bookmarkButton(j) +
+      cardAction(j) +
+      "</div></div></article>"
+    );
   return (
-    '<article class="job-card"><div class="card-top">' +
+    '<article class="' +
+    cls +
+    '"><div class="card-top">' +
     avatar(j.company_name, i, j.company_id, j.company_logo_updated_at) +
     '<div class="company-meta">' +
-    link("#/companies/" + j.company_id, esc(j.company_name), "") +
-    "<small>" +
-    esc(j.location_city || label(j.location_type)) +
-    (posted
-      ? ', <time datetime="' +
-        esc(new Date(posted).toISOString()) +
-        '" title="' +
-        esc(date(posted)) +
-        '">' +
-        ago(posted) +
-        "</time>"
-      : "") +
-    "</small></div>" +
-    b +
-    "</div><h3>" +
-    link("#/jobs/" + j.id, esc(j.title), "") +
-    "</h3>" +
-    // Label berwarna hanya untuk hal yang perlu diperhatikan: baru, Bahaya, Sedang.
-    (flags ? '<div class="tags">' + flags + "</div>" : "") +
-    '<p class="job-facts">' +
-    esc(
-      [
-        label(j.job_type),
-        label(j.experience_level),
-        label(j.location_type),
-        j.openings ? "butuh " + openingsText(j) : "",
-      ]
-        .filter(Boolean)
-        .join(", "),
-    ) +
-    '</p><div class="card-bottom"><span class="salary">' +
+    title +
+    company +
+    "</div>" +
+    bookmarkButton(j) +
+    "</div>" +
+    jobMeta(j, false) +
+    '<div class="tags">' +
+    cardRisk(j) +
+    fresh +
+    (time ? '<small class="muted">' + time + "</small>" : "") +
+    '</div><div class="card-bottom"><span class="salary">' +
     esc(salary(j)) +
     "</span>" +
-    link("#/jobs/" + j.id, "Lihat detail", "text-link") +
+    cardAction(j) +
     "</div></article>"
   );
 }
@@ -175,93 +230,250 @@ function searchForm(p = new URLSearchParams(), cls = "") {
   return (
     '<form class="searchbar ' +
     cls +
-    '" data-form="search"><label class="search-field">' +
+    '" data-form="search" role="search"><label class="search-field">' +
     icon("search") +
     '<input name="title" aria-label="Posisi atau kata kunci" placeholder="Posisi atau kata kunci" value="' +
     esc(p.get("title") || "") +
-    '"></label><label class="search-field">' +
+    '"></label><label class="search-field city">' +
     icon("pin") +
-    '<input name="location" aria-label="Kota" placeholder="Kota atau lokasi" value="' +
+    '<input name="location" aria-label="Kota" placeholder="Kota" value="' +
     esc(p.get("location") || "") +
-    '"></label><button class="btn" type="submit">Cari Lowongan</button></form>'
+    '"></label><button class="btn" type="submit">Cari</button></form>'
   );
 }
-// Contoh hasil pemeriksaan di beranda: menunjukkan apa yang dicek sebelum pelamar melamar.
-const checkSample =
-  '<figure class="check-sample" aria-label="Contoh hasil pemeriksaan lowongan"><figcaption>Contoh hasil pemeriksaan</figcaption>' +
-  '<div class="sample flagged"><div class="sample-head"><strong>Admin Online, kerja dari rumah</strong><span class="tag risk">Bahaya</span></div>' +
-  "<ul><li>Meminta biaya pendaftaran Rp150.000</li><li>Meminta transfer ke rekening koordinator</li></ul>" +
-  "<small>Pelamar melihat peringatan merah, dan lowongan ini tidak menerima lamaran.</small></div>" +
-  '<div class="sample clear"><div class="sample-head"><strong>Staf Akuntansi</strong><span class="tag safe">Tidak ada tanda bahaya</span></div>' +
-  "<small>Tetap cocokkan dengan situs dan email resmi perusahaan sebelum melamar.</small></div></figure>";
+// Rambu di beranda: tiga hasil pemeriksaan yang akan dilihat pelamar di setiap lowongan.
+const signBoard =
+  '<figure class="sign-board" aria-label="Tiga hasil pemeriksaan lowongan">' +
+  '<div class="sign safe">' +
+  icon("check") +
+  "<div><strong>Tidak ada tanda bahaya</strong><small>Pemeriksaan tidak menemukan tanda penipuan</small></div></div>" +
+  '<div class="sign warn"><span class="sign-icon">!</span><div><strong>Perlu diperjelas</strong><small>Deskripsi minim atau gaji tak wajar</small></div></div>' +
+  '<div class="sign risk"><span class="sign-icon">!</span><div><strong>Bahaya</strong><small>Meminta biaya atau transfer, tidak bisa dilamar</small></div></div>' +
+  "</figure>";
+// Saring cepat di beranda memakai filter yang sudah ada di pencarian.
+const quickFilters = [
+  ["experience_level=entry", "Tanpa pengalaman"],
+  ["location_type=remote", "Kerja dari rumah"],
+  ["job_type=part-time", "Paruh waktu"],
+  ["job_type=internship", "Magang"],
+];
+const checkLayers = [
+  [
+    "shield",
+    "Aturan kata kunci",
+    "Pola penipuan yang umum di Indonesia, seperti biaya pendaftaran dan setor deposit, langsung ditandai.",
+  ],
+  [
+    "clock",
+    "Pemeriksaan AI",
+    "Membaca lowongan secara utuh. Hasil AI hanya bisa menaikkan tingkat risiko, tidak pernah menurunkannya.",
+  ],
+  [
+    "flag",
+    "Laporan pengguna",
+    "Pelamar bisa melapor. Admin meninjau dan menurunkan lowongan yang terbukti menipu.",
+  ],
+];
 async function home() {
-  const d = await api("/jobs?limit=6"),
-    ci = ["code", "design", "chart", "bag", "coin", "chat"];
+  const d = await api("/jobs?limit=6");
+  const fields = state.categories.filter((c) => c.open_jobs > 0).length;
   return (
-    '<section class="hero"><div class="hero-inner"><div class="hero-copy"><h1>Lowongan kerja yang diperiksa dulu sebelum Anda melamar</h1><p>Setiap lowongan dicek otomatis dari tanda penipuan: meminta biaya, transfer ke rekening, janji gaji yang tidak wajar, atau tautan ke luar situs.</p>' +
+    '<section class="hero"><div class="hero-inner"><div class="hero-copy"><h1>Tumbuh di tempat kerja yang benar</h1><p>Lowongan dicek dulu dari tanda penipuan, perusahaan dinilai keterbukaannya. Anda tinggal memilih yang cocok.</p>' +
     searchForm() +
-    '<div class="popular"><span>Pencarian populer:</span><a href="#/jobs?title=Designer">Designer</a><a href="#/jobs?title=Developer">Developer</a><a href="#/jobs?title=Marketing">Marketing</a></div></div>' +
-    checkSample +
-    '</div></section><div class="container"><section class="section"><div class="section-head"><h2>Bidang pekerjaan</h2>' +
-    link("#/jobs", "Semua lowongan " + icon("arrow"), "text-link") +
-    '</div><div class="categories">' +
-    // Enam bidang dengan lowongan terbuka terbanyak; semua bidang ada di filter pencarian.
+    '<div class="quick-filters"><span>Saring cepat:</span>' +
+    quickFilters.map(([q, t]) => link("#/jobs?" + q, t, "chip")).join("") +
+    "</div>" +
+    (d.pagination.total
+      ? '<p class="hero-stats">' +
+        currency(d.pagination.total) +
+        " lowongan aktif" +
+        (fields ? " di " + fields + " bidang pekerjaan" : "") +
+        ", semuanya sudah diperiksa.</p>"
+      : "") +
+    "</div>" +
+    signBoard +
+    '</div><div class="hero-fields"><h2>Bidang pekerjaan</h2><div class="field-chips">' +
+    // Bidang dengan lowongan terbuka terbanyak lebih dulu; semua bidang ada di filter pencarian.
     [...state.categories]
-      .sort((a, b) => (b.open_jobs || 0) - (a.open_jobs || 0))
-      .slice(0, 6)
-      .map(
-        (c, i) =>
-          '<a class="category" href="#/jobs?category=' +
-          encodeURIComponent(c.id) +
-          '"><div class="mini-icon">' +
-          icon(ci[i]) +
-          "</div><div><strong>" +
-          esc(c.name) +
-          "</strong><span>" +
-          (c.open_jobs
-            ? Number(c.open_jobs) + " lowongan"
-            : "Belum ada lowongan") +
-          "</span></div></a>",
+      .filter((c) => c.open_jobs > 0)
+      .sort((a, b) => b.open_jobs - a.open_jobs)
+      .map((c) =>
+        link(
+          "#/jobs?category=" + encodeURIComponent(c.id),
+          esc(c.name) + "<span>" + Number(c.open_jobs) + "</span>",
+          "chip",
+        ),
       )
       .join("") +
-    '</div></section><section class="section"><div class="section-head"><h2>Lowongan terbaru</h2>' +
-    link("#/jobs", "Lihat semua lowongan " + icon("arrow"), "text-link") +
+    '</div></div></section><section class="latest"><div class="container"><div class="section-head"><h2>Lowongan terbaru</h2>' +
+    link("#/jobs", "Lihat semua lowongan", "text-link") +
     '</div><div class="job-grid">' +
     (d.jobs.length
-      ? d.jobs.map(card).join("")
+      ? d.jobs.map((j, i) => card(j, i)).join("")
       : empty(
           "Belum ada lowongan aktif",
           "Lowongan yang tayang akan muncul di sini.",
         )) +
-    '</div></section><section class="cta"><div><h2>Pasang lowongan gratis</h2><p>Lengkapi profil perusahaan dan verifikasi email resmi supaya pelamar tahu lowongan Anda asli.</p></div>' +
+    '</div></div></section><div class="container"><section class="section"><h2 class="section-title">Tiga lapis pemeriksaan</h2><div class="layers">' +
+    checkLayers
+      .map(
+        ([ic, t, m]) =>
+          '<div class="layer">' +
+          icon(ic) +
+          "<h3>" +
+          t +
+          "</h3><p>" +
+          m +
+          "</p></div>",
+      )
+      .join("") +
+    '</div></section><section class="cta"><div><h2>Merekrut? Pasang lowongan gratis</h2><p>Verifikasi email resmi perusahaan Anda supaya pelamar lebih percaya.</p></div>' +
     link(
       state.user && state.user.role !== "user"
         ? "#/employer"
         : "#/register?role=employer",
       "Pasang lowongan",
-      "btn lime",
+      "btn sand",
     ) +
     "</section></div>"
   );
 }
-
+// Pilihan filter sebagai daftar radio; berubah langsung menerapkan pencarian.
+function choices(name, title, items, value) {
+  return (
+    '<fieldset class="choices"><legend>' +
+    title +
+    "</legend>" +
+    [["", "Semua"], ...items.map((x) => (Array.isArray(x) ? x : [x, label(x)]))]
+      .map(
+        ([k, t]) =>
+          '<label><input type="radio" name="' +
+          name +
+          '" value="' +
+          esc(k) +
+          '" ' +
+          ((value || "") === k ? "checked" : "") +
+          ">" +
+          esc(t) +
+          "</label>",
+      )
+      .join("") +
+    "</fieldset>"
+  );
+}
+const postedLabels = {
+  1: "24 jam terakhir",
+  7: "7 hari terakhir",
+  30: "30 hari terakhir",
+};
+// Filter aktif sebagai chip yang bisa dihapus satu per satu.
+function activeFilters(params) {
+  const shown = [
+    [
+      "category",
+      (v) => state.categories.find((c) => c.id === v)?.name || "Bidang",
+    ],
+    ["job_type", label],
+    ["location_type", label],
+    ["experience_level", label],
+    ["min_salary", (v) => "Gaji min. Rp" + currency(v)],
+    ["posted", (v) => postedLabels[v] || v],
+  ].filter(([k]) => params.get(k));
+  if (!shown.length) return "";
+  const without = (keys) => {
+    const p = new URLSearchParams(params);
+    for (const k of keys) p.delete(k);
+    p.delete("page");
+    return "#/jobs" + (p.size ? "?" + p : "");
+  };
+  return (
+    '<div class="active-filters"><span>Filter aktif:</span>' +
+    shown
+      .map(([k, f]) =>
+        link(
+          without([k]),
+          esc(f(params.get(k))) + icon("close"),
+          "chip on",
+        ).replace(
+          "<a ",
+          '<a aria-label="Hapus filter ' + esc(f(params.get(k))) + '" ',
+        ),
+      )
+      .join("") +
+    link(without(shown.map(([k]) => k)), "Hapus semua", "text-link") +
+    "</div>"
+  );
+}
+// Nomor halaman: halaman pertama, terakhir, dan dua di sekitar halaman sekarang.
+function pageNumbers(p) {
+  const nums = [...new Set([1, p.page - 1, p.page, p.page + 1, p.pages])]
+    .filter((n) => n >= 1 && n <= p.pages)
+    .sort((a, b) => a - b);
+  const btn = (n, text, cls, disabled) =>
+    '<button class="' +
+    cls +
+    '" data-action="page" data-page="' +
+    n +
+    '" ' +
+    (disabled ? "disabled" : "") +
+    (n === p.page && cls === "page-num" ? ' aria-current="page"' : "") +
+    ">" +
+    text +
+    "</button>";
+  return (
+    '<nav class="pagination" aria-label="Halaman hasil">' +
+    btn(p.page - 1, "Sebelumnya", "btn secondary small", p.page === 1) +
+    nums
+      .map(
+        (n, i) =>
+          (i && n - nums[i - 1] > 1 ? '<span class="gap">…</span>' : "") +
+          btn(n, n, "page-num", false),
+      )
+      .join("") +
+    btn(p.page + 1, "Berikutnya", "btn secondary small", p.page >= p.pages) +
+    "</nav>"
+  );
+}
 async function listing(params) {
   const q = new URLSearchParams(params);
   q.set("limit", "8");
   const d = await api("/jobs?" + q),
     p = d.pagination;
+  const title = params.get("title"),
+    city = params.get("location");
   return (
-    '<div class="container">' +
-    heading(
-      "Cari lowongan",
-      "Setiap lowongan diperiksa otomatis dari tanda penipuan sebelum Anda melamar.",
-    ) +
+    '<div class="container listing-page"><div class="page-head"><h1>Cari lowongan</h1></div>' +
     searchForm(params, "listing-search") +
+    activeFilters(params) +
     '<button class="btn secondary filter-toggle" data-action="filters">' +
     icon("filter") +
-    'Filter lowongan</button><div class="listing-layout"><aside class="filter-panel"><h3>Filter lowongan</h3><form data-form="filters">' +
-    field("title", "Kata kunci", "text", params.get("title") || "") +
-    field("location", "Kota", "text", params.get("location") || "") +
+    'Filter</button><div class="listing-layout"><aside class="filter-panel"><form data-form="filters">' +
+    // Kata kunci dan kota ikut terkirim supaya tidak hilang saat filter diubah.
+    '<input type="hidden" name="title" value="' +
+    esc(title || "") +
+    '"><input type="hidden" name="location" value="' +
+    esc(city || "") +
+    '"><input type="hidden" name="sort" value="' +
+    esc(params.get("sort") || "") +
+    '">' +
+    choices(
+      "experience_level",
+      "Pengalaman",
+      ["entry", "junior", "mid", "senior", "lead"],
+      params.get("experience_level"),
+    ) +
+    choices(
+      "job_type",
+      "Tipe pekerjaan",
+      ["full-time", "part-time", "contract", "internship", "freelance"],
+      params.get("job_type"),
+    ) +
+    choices(
+      "location_type",
+      "Sistem kerja",
+      ["on-site", "hybrid", "remote"],
+      params.get("location_type"),
+    ) +
     select(
       "category",
       "Bidang pekerjaan",
@@ -269,30 +481,9 @@ async function listing(params) {
       params.get("category"),
       "Semua bidang",
     ) +
-    select(
-      "job_type",
-      "Tipe pekerjaan",
-      ["full-time", "part-time", "contract", "internship", "freelance"],
-      params.get("job_type"),
-      "Semua tipe",
-    ) +
-    select(
-      "location_type",
-      "Sistem kerja",
-      ["remote", "hybrid", "on-site"],
-      params.get("location_type"),
-      "Semua sistem",
-    ) +
-    select(
-      "experience_level",
-      "Pengalaman",
-      ["entry", "junior", "mid", "senior", "lead"],
-      params.get("experience_level"),
-      "Semua level",
-    ) +
     field(
       "min_salary",
-      "Gaji minimum / bulan (Rp)",
+      "Gaji minimal per bulan (Rp)",
       "text",
       money(params.get("min_salary")),
       'inputmode="numeric" autocomplete="off" data-money placeholder="Contoh: 5.000.000"',
@@ -300,44 +491,27 @@ async function listing(params) {
     select(
       "posted",
       "Waktu tayang",
-      [
-        ["1", "24 jam terakhir"],
-        ["7", "7 hari terakhir"],
-        ["30", "30 hari terakhir"],
-      ],
+      Object.entries(postedLabels),
       params.get("posted"),
       "Semua waktu",
     ) +
-    '<button class="btn full">Terapkan filter</button>' +
-    link("#/jobs", "Reset filter", "btn ghost full") +
-    '</form></aside><section><div class="results-head"><span><strong>' +
+    '<button class="btn full">Terapkan filter</button></form></aside><section><div class="results-head"><h2>' +
     p.total +
-    '</strong> lowongan ditemukan</span><label class="sort">Urutkan<select id="job-sort"><option value="newest">Terbaru</option><option value="salary" ' +
+    " lowongan" +
+    (title ? " " + esc(title) : "") +
+    (city ? " di " + esc(city) : "") +
+    '</h2><label class="sort">Urutkan<select id="job-sort"><option value="newest">Terbaru</option><option value="salary" ' +
     (params.get("sort") === "salary" ? "selected" : "") +
-    '>Gaji tertinggi</option></select></label></div><div class="job-grid">' +
+    '>Gaji tertinggi</option></select></label></div><div class="job-list">' +
     (d.jobs.length
-      ? d.jobs.map(card).join("")
+      ? d.jobs.map((j, i) => card(j, i, "row")).join("")
       : empty(
           "Belum ada yang cocok",
           "Coba kata kunci lain atau kurangi filter pencarian.",
           link("#/jobs", "Lihat semua lowongan", "btn secondary"),
         )) +
     "</div>" +
-    (p.pages > 1
-      ? '<div class="pagination"><button class="btn secondary small" data-action="page" data-page="' +
-        (p.page - 1) +
-        '" ' +
-        (p.page === 1 ? "disabled" : "") +
-        ">Sebelumnya</button><span>" +
-        p.page +
-        " / " +
-        p.pages +
-        '</span><button class="btn secondary small" data-action="page" data-page="' +
-        (p.page + 1) +
-        '" ' +
-        (p.page >= p.pages ? "disabled" : "") +
-        ">Berikutnya</button></div>"
-      : "") +
+    (p.pages > 1 ? pageNumbers(p) : "") +
     "</section></div></div>"
   );
 }
@@ -357,7 +531,7 @@ async function jobDetail(id) {
     );
   return (
     '<div class="container"><div class="page-head"><div class="breadcrumb">' +
-    link("#/jobs", "Cari Lowongan", "") +
+    link("#/jobs", "Cari lowongan", "") +
     " / " +
     esc(j.title) +
     '</div></div><div class="detail-layout"><div><article class="panel"><div class="card-top">' +
@@ -447,13 +621,13 @@ async function jobDetail(id) {
               ? '<div class="notice">Gunakan akun pelamar untuk mengirim lamaran.</div>'
               : '<button class="btn full" data-action="apply" data-id="' +
                 esc(j.id) +
-                '">Lamar Sekarang</button>') +
+                '">Lamar sekarang</button>') +
     (!state.user || state.user.role === "user"
       ? '<button class="btn secondary full" data-action="bookmark" data-id="' +
         esc(j.id) +
         '">' +
         icon("bookmark") +
-        (state.bookmarks.has(j.id) ? "Tersimpan" : "Simpan Lowongan") +
+        (state.bookmarks.has(j.id) ? "Tersimpan" : "Simpan lowongan") +
         "</button>"
       : "") +
     '</div></div><div class="notice">Jaga informasi pribadi Anda. Proses lamaran dilakukan melalui akun OpenJob.</div>' +
