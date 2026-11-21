@@ -36,6 +36,7 @@ function cvFor(rng, [name, city, roleKey]) {
   return {
     name,
     city,
+    years,
     headline: role.title,
     summary:
       role.title +
@@ -63,6 +64,98 @@ function cvFor(rng, [name, city, roleKey]) {
       ],
     ],
   };
+}
+
+// Profil akun contoh pelamar (Nadia Putri).
+const demoApplicantProfile = {
+  user_id: "demo-applicant",
+  headline: "Analis data junior, lulusan Statistika",
+  about:
+    "Dua tahun mengolah data penjualan dan membuat laporan mingguan. Sedang mencari posisi analis data atau business intelligence di Jakarta atau kerja hybrid.",
+  city: "Depok",
+  experience_level: "junior",
+  education_level: "s1",
+  major: "Statistika",
+  school: "Universitas Contoh Nusantara",
+  skills: JSON.stringify(["SQL", "Excel", "Python", "Looker Studio"]),
+  preferred_job_types: JSON.stringify(["full-time"]),
+  preferred_location_types: JSON.stringify(["hybrid", "on-site"]),
+  preferred_city: "Jakarta",
+  expected_salary: 8000000,
+  linkedin_url: "",
+  github_url: "",
+  portfolio_url: "",
+};
+const demoApplicantExperiences = [
+  {
+    id: "7d0e2c7a-1f4b-4f0a-9a52-000000000001",
+    user_id: "demo-applicant",
+    title: "Staf Analis Data",
+    company: "PT Contoh Ritel Sejahtera",
+    start_month: "2024-08-01",
+    end_month: null,
+    is_current: true,
+    description:
+      "Menyusun dasbor penjualan harian dan laporan mingguan untuk tim pemasaran.",
+  },
+  {
+    id: "7d0e2c7a-1f4b-4f0a-9a52-000000000002",
+    user_id: "demo-applicant",
+    title: "Magang Data",
+    company: "PT Contoh Logistik",
+    start_month: "2023-09-01",
+    end_month: "2024-02-01",
+    is_current: false,
+    description: "Membersihkan data pengiriman dan membantu membuat laporan.",
+  },
+];
+const LEVELS = ["junior", "junior", "mid", "mid", "mid", "senior"];
+function sampleProfile(userId, cv, [, city], i) {
+  return {
+    user_id: userId,
+    headline: cv.headline,
+    about: cv.summary,
+    city,
+    experience_level: LEVELS[Math.min(cv.years - 1, 5)],
+    education_level: ["sma", "d3", "s1", "s1", "s1"][i % 5],
+    major: "",
+    school: "",
+    // Batas keahlian sama dengan formulir: maksimal 40 karakter per keahlian.
+    skills: JSON.stringify(cv.skills.filter((k) => k.length <= 40)),
+    preferred_job_types: JSON.stringify(["full-time"]),
+    preferred_location_types: JSON.stringify([]),
+    preferred_city: city,
+    expected_salary: null,
+    linkedin_url: "",
+    github_url: "",
+    portfolio_url: "",
+  };
+}
+function sampleExperiences(userId, cv, i) {
+  const start = 2026 - cv.years;
+  const pad = (n) => String(n).padStart(4, "0");
+  return [
+    {
+      id: "7d0e2c7a-1f4b-4f0a-9a52-1" + pad(i) + "0000001",
+      user_id: userId,
+      title: cv.headline,
+      company: "Perusahaan contoh",
+      start_month: start + "-03-01",
+      end_month: null,
+      is_current: true,
+      description: cv.experience[0][3],
+    },
+    {
+      id: "7d0e2c7a-1f4b-4f0a-9a52-1" + pad(i) + "0000002",
+      user_id: userId,
+      title: cv.headline,
+      company: "Perusahaan contoh lain",
+      start_month: start - 1 + "-03-01",
+      end_month: start + "-01-01",
+      is_current: false,
+      description: cv.experience[1][3],
+    },
+  ];
 }
 
 module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
@@ -189,7 +282,9 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
 
   const documents = [],
     files = [],
-    applicantIds = [];
+    applicantIds = [],
+    profileRows = [demoApplicantProfile],
+    experienceRows = [...demoApplicantExperiences];
   for (const [i, person] of applicants.entries()) {
     const id = "seed-applicant-" + (i + 1);
     const createdAt = ago(rng.int(20, 120) * B.DAY);
@@ -202,7 +297,11 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       created_at: createdAt,
       email_verified_at: createdAt,
     });
-    const pdf = await cvPdf(cvFor(rng, person));
+    const cv = cvFor(rng, person);
+    const pdf = await cvPdf(cv);
+    // Profil pelamar contoh diambil dari isi CV yang sama, tanpa angka acak tambahan.
+    profileRows.push(sampleProfile(id, cv, person, i));
+    experienceRows.push(...sampleExperiences(id, cv, i));
     const filename = randomUUID() + ".pdf";
     documents.push({
       id: "seed-cv-" + (i + 1),
@@ -339,6 +438,18 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
     documents,
   );
   for (const [filename, pdf] of files) await store.write(db, filename, pdf);
+  await B.insertMany(
+    db,
+    "applicant_profiles",
+    Object.keys(demoApplicantProfile),
+    profileRows,
+  );
+  await B.insertMany(
+    db,
+    "applicant_experiences",
+    Object.keys(demoApplicantExperiences[0]),
+    experienceRows,
+  );
   await B.insertApplications(db, applications);
   return {
     users: users.length,

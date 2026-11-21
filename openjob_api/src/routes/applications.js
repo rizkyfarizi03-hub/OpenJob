@@ -220,7 +220,19 @@ router.get("/:id", async (req, res, next) => {
         ];
         if (application.status === "withdrawn")
           history.push({ status: "withdrawn", at: application.updated_at });
-        return { status: "success", data: { ...application, history } };
+        // Perekrut pemilik lowongan juga melihat ringkasan profil pelamar
+        // (tanpa gaji harapan dan preferensi kerja).
+        const applicant_profile =
+          application.user_id === req.userId
+            ? undefined
+            : await require("../applicantProfile").summaryFor(
+                pool,
+                application.user_id,
+              );
+        return {
+          status: "success",
+          data: { ...application, history, applicant_profile },
+        };
       },
       "Lamaran tidak ditemukan",
     );

@@ -221,3 +221,12 @@ Mengikuti desain Figma "OpenJob — Redesign" (gabungan gaya profesional dan seg
 - **Halaman lain.** Masuk, dasbor, detail, dan dialog memakai warna dan bentuk baru dengan susunan yang sama.
 
 Bagian desain yang belum didukung API sengaja tidak ditampilkan: filter hasil pemeriksaan, filter pendidikan, filter "gaji ditampilkan", dan jumlah lowongan bodong per minggu.
+
+## Profil pelamar — 21 November 2026
+
+- **Isi profil.** Judul singkat, tentang saya, kota, level pengalaman, pendidikan terakhir, keahlian, tautan (hanya `https://`), riwayat kerja, dan preferensi kerja, dengan indikator kelengkapan.
+- **Privasi.** Profil hanya terlihat oleh perekrut yang lowongannya dilamar. Gaji harapan dan preferensi kerja tidak pernah dikirim ke perekrut. Nomor HP dan foto sengaja tidak disediakan.
+- **Cache.** Mengubah profil atau riwayat kerja langsung membuang cache detail lamaran milik perekrut terkait.
+- **Data demo.** Akun contoh pelamar dan 30 pelamar contoh punya profil yang diambil dari isi CV contohnya.
+
+Database yang sudah ada perlu `npm run migrate` (migrasi `1794500000000_applicant_profiles.js`).

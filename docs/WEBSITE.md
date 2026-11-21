@@ -96,6 +96,15 @@ Email resmi diverifikasi lewat tautan yang dikirim ke alamat tersebut (`POST /ap
 
 Profil perusahaan dinilai otomatis oleh `openjob_api/src/ai/periksaPerusahaan.js` setiap kali dibuat, diubah, atau lowongannya selesai diperiksa. Aturannya: profil sangat minim, email gratisan, domain email berbeda dengan website, nama menyerupai instansi besar tanpa email terverifikasi, lowongan berlabel Bahaya, dan lowongan yang banyak dilaporkan. Gemini menambahkan penilaian bila `GEMINI_API_KEY` diisi, dengan instruksi di `openjob_api/src/ai/aturan/pemeriksaan-perusahaan.md`. Hasilnya tampil di halaman perusahaan, halaman lowongan, dan Profil Perusahaan milik perekrut.
 
+## Profil pelamar
+
+Pelamar bisa melengkapi profil di menu Profil Saya: judul singkat, tentang saya, kota, level pengalaman, pendidikan terakhir, keahlian (maksimal 20), tautan LinkedIn, GitHub, dan portofolio (hanya `https://`), riwayat kerja (maksimal 20), serta preferensi kerja. Semua isian opsional, dan kelengkapannya ditampilkan dalam persen.
+
+- `GET /api/profile/applicant` dan `PUT /api/profile/applicant` membaca dan menyimpan profil. Hanya untuk akun pelamar.
+- `POST /api/profile/experiences`, `PUT /api/profile/experiences/:id`, dan `DELETE /api/profile/experiences/:id` mengelola riwayat kerja. Bulan ditulis `YYYY-MM`, tidak boleh di masa depan, dan bulan selesai dikosongkan bila masih bekerja.
+- Perekrut melihat ringkasan profil di detail lamaran (`applicant_profile` pada `GET /api/applications/:id`), hanya untuk lamaran ke lowongannya sendiri. Gaji harapan dan preferensi kerja tidak pernah dikirim ke perekrut; keduanya disimpan untuk pencocokan lowongan.
+- Profil sengaja tidak memuat nomor HP dan foto. Kontak di luar situs adalah jalur penipuan lowongan yang paling umum, dan foto tidak membantu pencocokan.
+
 ## Laporan lowongan
 
 Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Sedang. Admin melihat semua laporan di menu Laporan Lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan. Dari menu itu admin bisa menurunkan lowongan (`PUT /api/jobs/:id/moderation`): lowongan ditutup, alasannya tampil di halaman lowongan, dan perekrut tidak bisa membukanya kembali sampai admin memulihkannya.

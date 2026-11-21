@@ -2254,3 +2254,137 @@ img.company-avatar.logo {
 .section-head.end {
   justify-content: flex-end;
 }
+
+/* Profil pelamar: kelengkapan, pilihan preferensi, dan riwayat kerja. */
+.completeness-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.completeness-head h2 {
+  margin-bottom: 12px;
+}
+.completeness-head span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.completeness progress {
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--brand-50);
+  overflow: hidden;
+}
+.completeness progress::-webkit-progress-bar {
+  background: var(--brand-50);
+}
+.completeness progress::-webkit-progress-value {
+  background: var(--green);
+  border-radius: var(--pill);
+}
+.completeness progress::-moz-progress-bar {
+  background: var(--green);
+  border-radius: var(--pill);
+}
+.completeness p {
+  margin: 12px 0 0;
+}
+.field-hint {
+  margin: -10px 0 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.notice.private {
+  background: var(--brand-50);
+  border-color: transparent;
+  color: var(--text);
+}
+fieldset.plain {
+  border: 0;
+  margin: 0 0 10px;
+  padding: 0;
+}
+fieldset.plain legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.check-row .check {
+  margin: 8px 0;
+}
+.experience-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.experience-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.experience-list li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.experience-list strong,
+.experience-list span,
+.experience-list small {
+  display: block;
+}
+.experience-list span {
+  font-size: 14px;
+  color: var(--text);
+}
+.experience-list small {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.experience-list p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.experience-list.compact li {
+  padding: 10px 0;
+}
+.applicant-summary {
+  display: grid;
+  gap: 10px;
+}
+.applicant-summary p {
+  margin: 0;
+}
+.applicant-summary .about {
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.applicant-summary h4 {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+@media (max-width: 760px) {
+  .experience-list li {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

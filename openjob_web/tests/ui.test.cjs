@@ -412,6 +412,38 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.ok(text(".notice.risk").includes("tidak menemukan tanda bahaya"));
   ok("status timeline, salary sort and filter");
 
+  // 7b. profil pelamar: kelengkapan, simpan profil, dan tambah riwayat kerja
+  await go("#/account/profile");
+  assert.match(text(".completeness h2"), /^Profil \d+% lengkap$/);
+  assert.equal($("#headline").value, "Analis data junior, lulusan Statistika");
+  assert.equal($("#skills").value, "SQL, Excel, Python, Looker Studio");
+  assert.equal($("#expected_salary").value, "8.000.000");
+  fill("#headline", "Analis data, siap kerja hybrid");
+  $('[name=preferred_job_types][value="contract"]').checked = true;
+  $("[data-form=applicant-profile]").requestSubmit();
+  await until(() => text("#toast") === "Profil disimpan", "profile saved");
+  const profil = (
+    await sb.pool.query(
+      "SELECT headline, preferred_job_types, expected_salary FROM applicant_profiles WHERE user_id='demo-applicant'",
+    )
+  ).rows[0];
+  assert.equal(profil.headline, "Analis data, siap kerja hybrid");
+  assert.deepEqual(profil.preferred_job_types, ["full-time", "contract"]);
+  assert.equal(profil.expected_salary, 8000000);
+  await until(() => $("[data-action=experience-form]"), "profile page again");
+  $(".section-head [data-action=experience-form]").click();
+  await until(() => $("[data-form=experience]"), "experience dialog");
+  fill("#title", "Asisten Laboratorium");
+  fill("#company", "Laboratorium Komputer Kampus");
+  fill("#start_month", "2022-02");
+  fill("#end_month", "2023-01");
+  $("[data-form=experience]").requestSubmit();
+  await until(
+    () => text(".experience-list").includes("Asisten Laboratorium"),
+    "experience listed",
+  );
+  ok("applicant profile");
+
   // 8. seeded recruiter is unaffected
   await logout();
   await go("#/login");
@@ -461,6 +493,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.ok(text("#main section.panel").includes("Penilaian otomatis"));
   await go("#/account/profile");
   assert.equal($$(".password-toggle").length, 2);
+  // Perekrut tidak punya profil pelamar, tapi melihat ringkasan profil di detail lamaran.
+  assert.equal($("[data-form=applicant-profile]"), null);
+  await go("#/employer/applicants");
+  $("[data-action=application-detail]").click();
+  await until(() => $(".applicant-summary"), "applicant summary");
+  assert.ok($(".applicant-summary strong"));
+  assert.equal(text("#dialog").includes("Gaji harapan"), false);
+  $("#dialog").close();
   ok("existing recruiter flows");
 
   // Admin menurunkan lowongan dari halaman laporan, lalu memulihkannya.

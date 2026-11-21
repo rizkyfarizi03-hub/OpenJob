@@ -9,7 +9,7 @@
     "publisher": "node src/publisher.js",
     "migrate": "node-pg-migrate up --envPath .env",
     "demo": "node dev/demo/preview.cjs",
-    "test": "node --test --test-concurrency=1 tests/broker.unit.test.cjs tests/config.unit.test.cjs tests/periksaLowongan.test.cjs tests/periksaPerusahaan.test.cjs tests/website.integration.cjs tests/cache.integration.cjs tests/features.integration.cjs tests/notifications.integration.cjs tests/passwordResets.integration.cjs tests/emailVerifications.integration.cjs tests/admin.integration.cjs tests/rateLimits.integration.cjs tests/documents.integration.cjs",
+    "test": "node --test --test-concurrency=1 tests/broker.unit.test.cjs tests/config.unit.test.cjs tests/periksaLowongan.test.cjs tests/periksaPerusahaan.test.cjs tests/website.integration.cjs tests/cache.integration.cjs tests/features.integration.cjs tests/notifications.integration.cjs tests/passwordResets.integration.cjs tests/emailVerifications.integration.cjs tests/admin.integration.cjs tests/rateLimits.integration.cjs tests/documents.integration.cjs tests/applicantProfile.integration.cjs",
     "test:cache": "node --test tests/cache.integration.cjs",
     "test:email-verification": "node --test tests/emailVerifications.integration.cjs tests/admin.integration.cjs tests/rateLimits.integration.cjs tests/documents.integration.cjs",
     "test:password-resets": "node --test tests/passwordResets.integration.cjs",

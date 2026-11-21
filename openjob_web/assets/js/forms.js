@@ -391,6 +391,10 @@ async function applicationDetail(id) {
           '<p class="muted tiny">Pembaruan terakhir: ' +
           esc(dateTime(a.updated_at || a.created_at)) +
           "</p>") +
+      (recruiter
+        ? '<div class="divider"></div><h3 class="sub-title">Profil pelamar</h3>' +
+          applicantSummary(a.applicant_profile)
+        : "") +
       '<div class="divider"></div><p class="detail-description">' +
       esc(a.cover_letter || "Tidak ada pesan tambahan.") +
       "</p>" +

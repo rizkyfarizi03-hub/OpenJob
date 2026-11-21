@@ -1,15 +1,19 @@
 "use strict";
 // Dasbor pelamar: lamaran, lowongan tersimpan, dokumen, dan profil.
 async function account(section, params = new URLSearchParams()) {
-  if (section === "account/profile")
+  if (section === "account/profile") {
+    const mine =
+      state.user.role === "user" ? await api("/profile/applicant") : null;
+    if (mine) state.experiences = mine.experiences;
     return workspace(
       heading(
         "Profil Saya",
         state.user.role === "user"
-          ? "Kelola informasi akun Anda."
+          ? "Profil ini dilihat perekrut di setiap lamaran yang Anda kirim."
           : "Informasi orang yang mengelola akun ini. Identitas perusahaan diatur di Profil Perusahaan.",
       ) +
-        '<section class="panel"><h2>Informasi pribadi</h2><form data-form="profile"><div class="form-grid">' +
+        (mine ? applicantProfileForm(mine.profile, mine.experiences) : "") +
+        '<section class="panel"><h2>Data akun</h2><form data-form="profile"><div class="form-grid">' +
         field(
           "name",
           "Nama lengkap",
@@ -45,6 +49,7 @@ async function account(section, params = new URLSearchParams()) {
       section,
       state.user.role !== "user",
     );
+  }
   if (section === "account/saved") {
     const d = await api("/bookmarks");
     return workspace(
@@ -142,5 +147,336 @@ async function account(section, params = new URLSearchParams()) {
         : "") +
       applicationsTable(d.applications, false),
     section,
+  );
+}
+
+// Profil pelamar: isi profil, riwayat kerja, dan kelengkapannya.
+const EDUCATION_LABELS = [
+  ["sma", "SMA/SMK"],
+  ["d3", "D3"],
+  ["d4", "D4"],
+  ["s1", "S1"],
+  ["s2", "S2"],
+  ["s3", "S3"],
+];
+const educationLabel = (v) =>
+  (EDUCATION_LABELS.find(([k]) => k === v) || [])[1] || "";
+// Lulusan baru tanpa riwayat kerja tidak dianggap kurang lengkap.
+function profileChecklist(p, exps) {
+  return [
+    ["Judul singkat", !!p.headline],
+    ["Tentang saya", !!p.about],
+    ["Kota domisili", !!p.city],
+    ["Level pengalaman", !!p.experience_level],
+    ["Pendidikan terakhir", !!(p.education_level && p.school)],
+    ["Keahlian", p.skills.length > 0],
+    ["Riwayat kerja", exps.length > 0 || p.experience_level === "entry"],
+    ["Preferensi kerja", p.preferred_job_types.length > 0],
+  ];
+}
+const monthText = (m) =>
+  m
+    ? new Date(m + "-01T00:00:00").toLocaleDateString("id-ID", {
+        month: "short",
+        year: "numeric",
+      })
+    : "";
+const experiencePeriod = (e) =>
+  monthText(e.start_month) +
+  " – " +
+  (e.is_current ? "sekarang" : monthText(e.end_month));
+const checks = (name, items, chosen) =>
+  '<div class="check-row">' +
+  items
+    .map(
+      (k) =>
+        '<label class="check"><input type="checkbox" name="' +
+        name +
+        '" value="' +
+        k +
+        '" ' +
+        (chosen.includes(k) ? "checked" : "") +
+        ">" +
+        esc(label(k)) +
+        "</label>",
+    )
+    .join("") +
+  "</div>";
+function applicantProfileForm(p, exps) {
+  const list = profileChecklist(p, exps),
+    done = list.filter(([, ok]) => ok).length,
+    percent = Math.round((done / list.length) * 100),
+    missing = list.filter(([, ok]) => !ok).map(([t]) => t);
+  return (
+    '<section class="panel completeness"><div class="completeness-head"><h2>Profil ' +
+    percent +
+    "% lengkap</h2><span>" +
+    done +
+    " dari " +
+    list.length +
+    '</span></div><progress max="100" value="' +
+    percent +
+    '" aria-label="Kelengkapan profil">' +
+    percent +
+    '%</progress><p class="muted tiny">' +
+    (missing.length
+      ? "Masih kosong: " + esc(missing.join(", ")) + "."
+      : "Semua bagian sudah terisi. Perbarui bila ada pengalaman baru.") +
+    "</p></section>" +
+    '<form data-form="applicant-profile"><section class="panel"><h2>Tentang Anda</h2>' +
+    field(
+      "headline",
+      "Judul singkat",
+      "text",
+      p.headline,
+      'maxlength="120" placeholder="Contoh: Fresh graduate Sistem Informasi"',
+    ) +
+    area(
+      "about",
+      "Tentang saya",
+      p.about,
+      'maxlength="1000" placeholder="Ceritakan singkat keahlian dan pekerjaan yang Anda cari."',
+    ) +
+    '<div class="form-grid">' +
+    field(
+      "city",
+      "Kota domisili",
+      "text",
+      p.city,
+      'maxlength="100" autocomplete="address-level2"',
+    ) +
+    select(
+      "experience_level",
+      "Level pengalaman",
+      ["entry", "junior", "mid", "senior", "lead"],
+      p.experience_level || "",
+      "Pilih level",
+    ) +
+    '</div></section><section class="panel"><h2>Pendidikan terakhir</h2><div class="form-grid">' +
+    select(
+      "education_level",
+      "Jenjang",
+      EDUCATION_LABELS,
+      p.education_level || "",
+      "Pilih jenjang",
+    ) +
+    field("major", "Jurusan", "text", p.major, 'maxlength="120"') +
+    '<div class="span-2">' +
+    field(
+      "school",
+      "Sekolah atau kampus",
+      "text",
+      p.school,
+      'maxlength="160"',
+    ) +
+    '</div></div></section><section class="panel"><h2>Keahlian dan tautan</h2>' +
+    field(
+      "skills",
+      "Keahlian",
+      "text",
+      p.skills.join(", "),
+      'maxlength="900" placeholder="Contoh: Excel, SQL, Customer service" aria-describedby="skills-hint"',
+    ) +
+    '<p class="field-hint" id="skills-hint">Pisahkan dengan koma, paling banyak 20.</p><div class="form-grid">' +
+    field(
+      "linkedin_url",
+      "LinkedIn",
+      "url",
+      p.linkedin_url,
+      'maxlength="255" pattern="https://.*" title="Diawali https://" placeholder="https://www.linkedin.com/in/…"',
+    ) +
+    field(
+      "github_url",
+      "GitHub",
+      "url",
+      p.github_url,
+      'maxlength="255" pattern="https://.*" title="Diawali https://" placeholder="https://github.com/…"',
+    ) +
+    '<div class="span-2">' +
+    field(
+      "portfolio_url",
+      "Portofolio",
+      "url",
+      p.portfolio_url,
+      'maxlength="255" pattern="https://.*" title="Diawali https://" placeholder="https://…"',
+    ) +
+    '</div></div></section><section class="panel"><h2>Preferensi kerja</h2><p class="notice private">Bagian ini hanya dipakai untuk mencocokkan lowongan. Perekrut tidak melihat preferensi dan gaji harapan Anda.</p><fieldset class="plain"><legend>Tipe pekerjaan</legend>' +
+    checks(
+      "preferred_job_types",
+      ["full-time", "part-time", "contract", "internship", "freelance"],
+      p.preferred_job_types,
+    ) +
+    '</fieldset><fieldset class="plain"><legend>Sistem kerja</legend>' +
+    checks(
+      "preferred_location_types",
+      ["on-site", "hybrid", "remote"],
+      p.preferred_location_types,
+    ) +
+    '</fieldset><div class="form-grid">' +
+    field(
+      "preferred_city",
+      "Kota yang diinginkan",
+      "text",
+      p.preferred_city,
+      'maxlength="100"',
+    ) +
+    field(
+      "expected_salary",
+      "Gaji harapan per bulan (Rp)",
+      "text",
+      money(p.expected_salary),
+      'inputmode="numeric" autocomplete="off" data-money placeholder="Contoh: 6.000.000"',
+    ) +
+    "</div>" +
+    formError +
+    '<button class="btn">Simpan profil</button></section></form>' +
+    '<section class="panel"><div class="section-head"><h2>Riwayat kerja</h2><button class="btn secondary small" data-action="experience-form">' +
+    icon("plus") +
+    "Tambah</button></div>" +
+    (exps.length
+      ? '<ul class="experience-list">' +
+        exps
+          .map(
+            (e) =>
+              "<li><div><strong>" +
+              esc(e.title) +
+              "</strong><span>" +
+              esc(e.company) +
+              "</span><small>" +
+              esc(experiencePeriod(e)) +
+              "</small>" +
+              (e.description ? "<p>" + esc(e.description) + "</p>" : "") +
+              '</div><div class="actions"><button class="btn secondary small" data-action="experience-form" data-id="' +
+              esc(e.id) +
+              '">Ubah</button><button class="btn danger small" data-action="experience-delete" data-id="' +
+              esc(e.id) +
+              '">Hapus</button></div></li>',
+          )
+          .join("") +
+        "</ul>"
+      : '<p class="muted tiny">Belum ada riwayat kerja. Lulusan baru boleh mengosongkan bagian ini dan memilih level Fresh graduate.</p>') +
+    "</section>"
+  );
+}
+function experienceForm(id) {
+  const e = (state.experiences || []).find((x) => x.id === id) || {
+    title: "",
+    company: "",
+    start_month: "",
+    end_month: "",
+    is_current: false,
+    description: "",
+  };
+  const now = new Date().toISOString().slice(0, 7);
+  showDialog(
+    id ? "Ubah riwayat kerja" : "Tambah riwayat kerja",
+    '<form data-form="experience"' +
+      (id ? ' data-id="' + esc(id) + '"' : "") +
+      ">" +
+      field("title", "Posisi", "text", e.title, 'required maxlength="120"') +
+      field(
+        "company",
+        "Perusahaan atau tempat kerja",
+        "text",
+        e.company,
+        'required maxlength="160"',
+      ) +
+      '<div class="form-grid">' +
+      field(
+        "start_month",
+        "Mulai",
+        "month",
+        e.start_month,
+        'required max="' + now + '"',
+      ) +
+      field(
+        "end_month",
+        "Selesai",
+        "month",
+        e.end_month,
+        'max="' + now + '"' + (e.is_current ? " disabled" : ""),
+      ) +
+      '</div><label class="check"><input type="checkbox" name="is_current" ' +
+      (e.is_current ? "checked" : "") +
+      ">Masih bekerja di sini</label>" +
+      area(
+        "description",
+        "Keterangan singkat (opsional)",
+        e.description,
+        'maxlength="1000"',
+      ) +
+      formError +
+      '<div class="dialog-actions"><button type="button" class="btn secondary" data-action="close-dialog">Batal</button><button class="btn">Simpan</button></div></form>',
+  );
+}
+// Ringkasan profil pelamar di detail lamaran milik perekrut.
+function applicantSummary(p) {
+  if (!p) return "";
+  const facts = [
+    p.city,
+    p.experience_level ? label(p.experience_level) : "",
+    [educationLabel(p.education_level), p.major, p.school]
+      .filter(Boolean)
+      .join(" "),
+  ].filter(Boolean);
+  const links = [
+    ["LinkedIn", p.linkedin_url],
+    ["GitHub", p.github_url],
+    ["Portofolio", p.portfolio_url],
+  ].filter(([, u]) => /^https:\/\//.test(u || ""));
+  const filled =
+    p.headline ||
+    p.about ||
+    facts.length ||
+    p.skills.length ||
+    p.experiences.length ||
+    links.length;
+  if (!filled)
+    return '<div class="applicant-summary"><p class="muted tiny">Pelamar belum mengisi profil.</p></div>';
+  return (
+    '<div class="applicant-summary">' +
+    (p.headline ? "<strong>" + esc(p.headline) + "</strong>" : "") +
+    (facts.length
+      ? '<p class="muted tiny">' + esc(facts.join(", ")) + "</p>"
+      : "") +
+    (p.about ? '<p class="about">' + esc(p.about) + "</p>" : "") +
+    (p.skills.length
+      ? '<div class="tags">' +
+        p.skills
+          .map((k) => '<span class="tag">' + esc(k) + "</span>")
+          .join("") +
+        "</div>"
+      : "") +
+    (p.experiences.length
+      ? '<h4>Riwayat kerja</h4><ul class="experience-list compact">' +
+        p.experiences
+          .map(
+            (e) =>
+              "<li><div><strong>" +
+              esc(e.title) +
+              "</strong><span>" +
+              esc(e.company) +
+              "</span><small>" +
+              esc(experiencePeriod(e)) +
+              "</small></div></li>",
+          )
+          .join("") +
+        "</ul>"
+      : "") +
+    (links.length
+      ? '<p class="profile-links">' +
+        links
+          .map(
+            ([t, u]) =>
+              '<a class="text-link" href="' +
+              esc(u) +
+              '" target="_blank" rel="noopener noreferrer nofollow">' +
+              t +
+              "</a>",
+          )
+          .join("") +
+        "</p>"
+      : "") +
+    "</div>"
   );
 }
