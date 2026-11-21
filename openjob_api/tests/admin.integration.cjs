@@ -122,6 +122,15 @@ test("admin dari ADMIN_EMAILS, moderasi lowongan, dan lamaran ke lowongan Bahaya
   );
   assert.equal(apply.code, 409);
   assert.match(apply.body.message, /Bahaya/);
+  // Lowongan Bahaya yang disimpan tetap membawa labelnya, supaya kartu tidak menawarkan Lamar.
+  assert.equal(
+    (await call("/jobs/" + job + "/bookmark", "POST", null, pelamar.token))
+      .code,
+    201,
+  );
+  const tersimpan = (await call("/bookmarks", "GET", null, pelamar.token)).body
+    .data.bookmarks;
+  assert.equal(tersimpan.find((b) => b.job_id === job).risk_level, "tinggi");
 
   // Akun yang belum terverifikasi tidak bisa melapor, supaya akun palsu tidak bisa
   // menjatuhkan lowongan orang lain.

@@ -1,5 +1,5 @@
 // Data contoh: 26 perusahaan, sekitar 90 lowongan, 30 pelamar dengan CV, dan lamaran
-// di berbagai tahap. Dipakai oleh demo lokal, pengujian, dan demo online.
+// di berbagai tahap. Dipakai oleh demo lokal dan pengujian.
 const { randomUUID } = require("crypto");
 const bcrypt = require("bcrypt");
 const { companies, roles, applicants, recruiters } = require("./content");

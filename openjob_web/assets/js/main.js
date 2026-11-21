@@ -18,20 +18,9 @@ async function start() {
   try {
     const health = await api("/health");
     state.demo = health.demo;
-    state.publicDemo = health.publicDemo;
-    state.features = health.features || {};
-    if (health.publicDemo)
+    if (state.demo)
       $("#demo-banner").textContent =
-        "Proyek portofolio: semua perusahaan dan lowongan di sini fiktif. Jangan unggah CV atau data pribadi asli.";
-    else if (health.localQa)
-      $("#demo-banner").textContent =
-        "Pengujian lokal: data tersimpan setelah restart. Gunakan akun dan CV buatan. Email masuk ke Mailpit lokal (port 8025), bukan ke inbox asli.";
-    else if (state.demo)
-      $("#demo-banner").textContent =
-        "Mode demo: data contoh di database sementara. Tidak menggunakan data PostgreSQL Anda." +
-        (health.features?.demoMail
-          ? " Email demo masuk ke Mailpit lokal (port 8025), bukan ke inbox email asli."
-          : "");
+        "Mode demo: data contoh di database sementara. Tidak menggunakan data PostgreSQL Anda.";
   } catch {}
   if (state.token) {
     try {

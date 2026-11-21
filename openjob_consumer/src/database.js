@@ -2,7 +2,7 @@ require("dotenv").config();
 
 const { Pool } = require("pg");
 
-// DATABASE_URL (misalnya dari Neon) didahulukan; selain itu memakai variabel PG*.
+// DATABASE_URL (misalnya dari layanan PostgreSQL terkelola) didahulukan; selain itu memakai variabel PG*.
 const pool = new Pool(
   process.env.DATABASE_URL
     ? {

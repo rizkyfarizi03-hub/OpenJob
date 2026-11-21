@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createSandbox } = require("../dev/sandbox.cjs");
 
-// Cache miss/hit dan invalidasi untuk enam endpoint yang di-cache, tanpa Redis sungguhan.
+// Cache miss/hit dan invalidasi untuk empat endpoint yang di-cache, tanpa Redis sungguhan.
 test("OpenJob cache: X-Data-Source, invalidasi, dan isolasi antar akun", async (t) => {
   const sandbox = await createSandbox();
   const app = require("../src/server");
@@ -113,82 +113,40 @@ test("OpenJob cache: X-Data-Source, invalidasi, dan isolasi antar akun", async (
   const document = upload.body.data.id || upload.body.data.documentId;
   let application;
 
-  await t.test(
-    "company: miss, hit, lalu invalidasi saat diubah atau dihapus",
-    async () => {
-      await missThenHit("/companies/" + company);
-      await call("/companies/" + company, "PUT", { name: "Baru" }, owner.token);
-      assert.equal(
-        (await fromDatabase("/companies/" + company)).data.name,
-        "Baru",
-      );
-      const missing = await call("/companies/tidak-ada");
-      assert.equal(missing.code, 404);
-      assert.equal(missing.source, null);
-      // Satu akun hanya boleh punya satu perusahaan.
-      assert.equal(
-        (
-          await call(
-            "/companies",
-            "POST",
-            { name: "Kedua", location: "Bandung" },
-            owner.token,
-          )
-        ).code,
-        409,
-      );
-      const other = await user("Owner2", "employer");
-      const spare = (
+  await t.test("company: miss, hit, lalu invalidasi saat diubah", async () => {
+    await missThenHit("/companies/" + company);
+    await call("/companies/" + company, "PUT", { name: "Baru" }, owner.token);
+    assert.equal(
+      (await fromDatabase("/companies/" + company)).data.name,
+      "Baru",
+    );
+    const missing = await call("/companies/tidak-ada");
+    assert.equal(missing.code, 404);
+    assert.equal(missing.source, null);
+    // Satu akun hanya boleh punya satu perusahaan.
+    assert.equal(
+      (
         await call(
           "/companies",
           "POST",
-          { name: "Sementara", location: "Bandung" },
-          other.token,
+          { name: "Kedua", location: "Bandung" },
+          owner.token,
         )
-      ).body.data.id;
-      await missThenHit("/companies/" + spare);
-      await call("/companies/" + spare, "DELETE", null, other.token);
-      assert.equal((await call("/companies/" + spare)).code, 404);
-    },
-  );
+      ).code,
+      409,
+    );
+  });
 
   await t.test(
-    "user: hanya milik sendiri, invalidasi saat profil berubah",
-    async () => {
-      await missThenHit("/users/" + candidate.id, candidate.token);
-      assert.equal(
-        (await call("/users/" + candidate.id, "GET", null, stranger.token))
-          .code,
-        403,
-      );
-      await call(
-        "/users/" + candidate.id,
-        "PUT",
-        { name: "Kandidat Baru" },
-        candidate.token,
-      );
-      assert.equal(
-        (await fromDatabase("/users/" + candidate.id, candidate.token)).data
-          .name,
-        "Kandidat Baru",
-      );
-    },
-  );
-
-  await t.test(
-    "applications: daftar per user dan per job ter-invalidasi saat lamaran dibuat",
+    "applications: daftar pelamar dan daftar per lowongan ter-invalidasi saat lamaran dibuat",
     async () => {
       assert.equal(
-        (
-          await missThenHit(
-            "/applications/user/" + candidate.id,
-            candidate.token,
-          )
-        ).data.applications.length,
+        (await missThenHit("/applications", candidate.token)).data.applications
+          .length,
         0,
       );
       assert.equal(
-        (await missThenHit("/applications/job/" + job, owner.token)).data
+        (await missThenHit("/applications?job_id=" + job, owner.token)).data
           .applications.length,
         0,
       );
@@ -201,22 +159,18 @@ test("OpenJob cache: X-Data-Source, invalidasi, dan isolasi antar akun", async (
       assert.equal(created.code, 201);
       application = created.body.data.id;
       assert.equal(
-        (
-          await fromDatabase(
-            "/applications/user/" + candidate.id,
-            candidate.token,
-          )
-        ).data.applications.length,
+        (await fromDatabase("/applications", candidate.token)).data.applications
+          .length,
         1,
       );
       assert.equal(
-        (await fromDatabase("/applications/job/" + job, owner.token)).data
+        (await fromDatabase("/applications?job_id=" + job, owner.token)).data
           .applications.length,
         1,
       );
       // Filter dan halaman berbeda tidak boleh berbagi entri cache.
       const filtered = await call(
-        "/applications/user/" + candidate.id + "?status=accepted",
+        "/applications?status=accepted",
         "GET",
         null,
         candidate.token,

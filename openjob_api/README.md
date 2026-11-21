@@ -1,4 +1,4 @@
-# OpenJob RESTful API V2 — API & Publisher
+# OpenJob API dan publisher
 
 **Aplikasi pertama (independen)**: Express REST API, PostgreSQL, Multer, Redis, dan RabbitMQ publisher. Dibangun dari OpenJob V2 sebelumnya. File Consumer dan dependency SMTP **tidak berada di sini**.
 
@@ -12,7 +12,7 @@ npm run migrate
 npm run start:dev
 ```
 
-`GET http://localhost:3000/` menampilkan website. JSON informasi mode/fitur tersedia pada `/api/health`. Panduan konfigurasi aplikasi biasa: [MENJALANKAN-OPENJOB.md](../docs/MENJALANKAN-OPENJOB.md).
+`GET http://localhost:3000/` menampilkan website. JSON informasi mode/fitur tersedia pada `/api/health`. Panduan konfigurasi lengkap: bagian "Menjalankan dengan layanan asli" di [README utama](../README.md).
 
 Saat `POST /applications` berhasil, API menyimpan record lamaran dan `application_outbox` secara transaksional. Publisher (otomatis berjalan bersama `npm start` / `npm run start:dev`) melakukan `assertQueue` durable `openjob.application.created`, memublikasikan `{ "application_id": "..." }` sebagai pesan persistent dengan publisher confirm, lalu menandai `published_at`. Jika RabbitMQ sementara offline, publisher mencoba lagi.
 
@@ -29,6 +29,6 @@ Consumer menjalankan proses tersendiri dari `../openjob_consumer`. **Tidak ada i
 
 ## Penting saat menguji
 
-- Enam endpoint memakai cache Redis dengan header `X-Data-Source` (lihat bagian cache di `../docs/RIWAYAT-PERUBAHAN.md`); tanpa Redis, API tetap berjalan dari PostgreSQL. Untuk email gunakan `openjob_consumer`, RabbitMQ, serta SMTP seperti Mailpit.
+- Empat endpoint memakai cache Redis dengan header `X-Data-Source` (lihat bagian cache di `../docs/RIWAYAT-PERUBAHAN.md`); tanpa Redis, API tetap berjalan dari PostgreSQL. Untuk email gunakan `openjob_consumer`, RabbitMQ, dan SMTP (misalnya Brevo).
 - Tidak menyertakan `.env` sungguhan, file CV, atau `node_modules`.
-- Baca `../docs/MENJALANKAN-OPENJOB.md` untuk panduan Docker dan konfigurasi kedua project.
+- Konfigurasi kedua aplikasi dijelaskan di [README utama](../README.md).

@@ -108,20 +108,6 @@ async function list(req, res, next) {
     if (error) return fail(res, 400, "Filter atau halaman lamaran tidak valid");
     const values = [req.userId];
     let where = req.account.role === "user" ? "a.user_id=$1" : "j.owner_id=$1";
-    if (req.params.userId) {
-      if (req.params.userId !== req.userId)
-        return fail(res, 403, "Tidak memiliki akses");
-      where = "a.user_id=$1";
-    }
-    if (req.params.jobId) {
-      const job = await pool.query(
-        "SELECT id FROM jobs WHERE id=$1 AND owner_id=$2",
-        [req.params.jobId, req.userId],
-      );
-      if (!job.rowCount) return fail(res, 403, "Tidak memiliki akses");
-      values.push(req.params.jobId);
-      where += " AND a.job_id=$2";
-    }
     if (q.job_id) {
       values.push(q.job_id);
       where += " AND a.job_id=$" + values.length;
@@ -133,14 +119,7 @@ async function list(req, res, next) {
     const key = await scope.key(
       scope.account(req.userId),
       "applications:" +
-        JSON.stringify([
-          req.params.userId ? "user" : "",
-          req.params.jobId || "",
-          q.page,
-          q.limit,
-          q.job_id || "",
-          q.status || "",
-        ]),
+        JSON.stringify([q.page, q.limit, q.job_id || "", q.status || ""]),
     );
     await cachedResponse(res, key, async () => {
       const from = " FROM applications a JOIN jobs j ON j.id=a.job_id";
@@ -188,8 +167,6 @@ async function list(req, res, next) {
   }
 }
 router.get("/", list);
-router.get("/user/:userId", list);
-router.get("/job/:jobId", list);
 router.get("/:id", async (req, res, next) => {
   try {
     const key =

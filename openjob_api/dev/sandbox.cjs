@@ -84,5 +84,8 @@ async function createSandbox() {
     },
   };
 }
-const seed = require("./demoSeed.cjs");
+// Data contoh untuk demo lokal dan pengujian; isinya ada di src/demo.
+// Dimuat saat dipanggil, bukan di sini: seed memuat documentStore, dan folder unggahan
+// harus sudah diarahkan ke folder sementara oleh createSandbox sebelum itu terjadi.
+const seed = (db) => require("../src/demo/seed")(db);
 module.exports = { createSandbox, seed };

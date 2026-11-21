@@ -56,25 +56,6 @@ router.get("/applications", async (req, res, next) => {
   }
 });
 
-// GET /profile/bookmarks
-router.get("/bookmarks", async (req, res, next) => {
-  try {
-    const result = await pool.query(
-      `${require("../bookmarkQuery")} WHERE b.user_id = $1 ORDER BY b.created_at DESC`,
-      [req.userId],
-    );
-
-    return res.status(200).json({
-      status: "success",
-      data: {
-        bookmarks: result.rows,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
 // Profil pelamar dan riwayat kerja: hanya untuk akun pelamar.
 const { randomUUID } = require("crypto");
 const { identity, roles } = require("../middlewares/access");

@@ -1,9 +1,7 @@
 const fs = require("fs/promises");
 const path = require("path");
 const pool = require("./database");
-const directory =
-  process.env.OPENJOB_UPLOAD_DIRECTORY ||
-  path.resolve(__dirname, "../uploads/documents");
+const { directory } = require("./documentStore");
 let running;
 function cleanup() {
   if (running) return running;

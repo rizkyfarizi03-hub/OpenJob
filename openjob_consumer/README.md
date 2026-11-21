@@ -6,7 +6,7 @@ Tidak menggunakan kode, dependency, atau file environment dari `openjob_api`. De
 
 ## Konfigurasi & menjalankan (PowerShell)
 
-Panduan konfigurasi dua aplikasi dan perbedaannya dari demo: [MENJALANKAN-OPENJOB.md](../docs/MENJALANKAN-OPENJOB.md). `RABBITMQ_QUEUE_PREFIX` opsional harus sama dengan API; bawaan `openjob`. Gunakan awalan berbeda untuk lingkungan yang berbagi broker agar pesan tidak tertukar.
+Panduan konfigurasi kedua aplikasi: bagian "Menjalankan dengan layanan asli" di [README utama](../README.md). `RABBITMQ_QUEUE_PREFIX` opsional harus sama dengan API; bawaan `openjob`. Gunakan awalan berbeda untuk lingkungan yang berbagi broker agar pesan tidak tertukar.
 
 ```powershell
 Copy-Item .env.example .env
@@ -35,7 +35,7 @@ Untuk memeriksa kegagalan, lihat antrean `openjob.application.created.failed` / 
 
 Notifikasi menggunakan semantik *at-least-once*, bukan jaminan exactly-once: crash setelah SMTP menerima pesan tetapi sebelum commit database masih memungkinkan duplikasi email.
 
-`MAIL_FROM` opsional; tanpa pengaturan ini alamat pengirim menggunakan `MAIL_USER`. Untuk pengujian lokal gunakan Mailpit di `http://localhost:8025` (setup dalam `../README.md`).
+`MAIL_FROM` opsional; tanpa pengaturan ini alamat pengirim menggunakan `MAIL_USER`. Untuk Brevo gunakan host `smtp-relay.brevo.com` port `587` dengan SMTP key dari dashboard Brevo.
 
 ## Verifikasi email akun
 

@@ -4,7 +4,6 @@ const bcrypt = require("bcrypt");
 const { randomUUID } = require("crypto");
 const pool = require("../database");
 const verify = require("../middlewares/verifyToken");
-const cachedResponse = require("../cachedResponse");
 const scope = require("../cacheScope");
 const router = express.Router();
 const password = Joi.string()
@@ -57,10 +56,7 @@ router.post("/", async (req, res, next) => {
       [id, value.name, value.email, hashed, value.role],
     );
     const requests = require("../verificationRequests"),
-      queued =
-        requests.configured() &&
-        (process.env.OPENJOB_DEMO !== "1" ||
-          process.env.OPENJOB_DEMO_MAIL === "1");
+      queued = requests.configured() && process.env.OPENJOB_DEMO !== "1";
     if (queued) await requests.enqueue(client, { id, email: value.email });
     await client.query("COMMIT");
     res
@@ -72,26 +68,6 @@ router.post("/", async (req, res, next) => {
     next(e);
   } finally {
     client?.release();
-  }
-});
-router.get("/:id", verify, async (req, res, next) => {
-  if (req.params.id !== req.userId)
-    return fail(res, 403, "Tidak memiliki akses");
-  try {
-    await cachedResponse(
-      res,
-      await scope.key(scope.account(req.userId), "user"),
-      async () => {
-        const r = await pool.query(
-          "SELECT id,name,email,role,created_at,email_verified_at FROM users WHERE id=$1",
-          [req.userId],
-        );
-        return r.rowCount ? { status: "success", data: r.rows[0] } : null;
-      },
-      "Pengguna tidak ditemukan",
-    );
-  } catch (e) {
-    next(e);
   }
 });
 router.put("/:id", verify, async (req, res, next) => {
@@ -125,19 +101,6 @@ router.put("/:id", verify, async (req, res, next) => {
     const sensitive =
       !!value.password ||
       (value.email !== undefined && value.email !== user.email);
-    // Akun contoh di demo publik dipakai bersama, jadi email dan password-nya dikunci.
-    if (
-      sensitive &&
-      process.env.OPENJOB_PUBLIC_DEMO === "1" &&
-      user.id.startsWith("demo-")
-    ) {
-      await client.query("ROLLBACK");
-      return fail(
-        res,
-        403,
-        "Email dan password akun contoh tidak bisa diubah di demo publik. Daftar akun baru untuk mencoba fitur ini.",
-      );
-    }
     if (
       sensitive &&
       (!value.current_password ||
@@ -167,11 +130,7 @@ router.put("/:id", verify, async (req, res, next) => {
         [req.userId],
       );
       const requests = require("../verificationRequests");
-      if (
-        requests.configured() &&
-        (process.env.OPENJOB_DEMO !== "1" ||
-          process.env.OPENJOB_DEMO_MAIL === "1")
-      )
+      if (requests.configured() && process.env.OPENJOB_DEMO !== "1")
         await requests.enqueue(client, { id: req.userId, email: value.email });
     }
     if (sensitive) {

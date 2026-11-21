@@ -230,3 +230,11 @@ Bagian desain yang belum didukung API sengaja tidak ditampilkan: filter hasil pe
 - **Data demo.** Akun contoh pelamar dan 30 pelamar contoh punya profil yang diambil dari isi CV contohnya.
 
 Database yang sudah ada perlu `npm run migrate` (migrasi `1794500000000_applicant_profiles.js`).
+
+## Bersih-bersih hasil audit — 21 November 2026
+
+- **Kode sisa yang dihapus.** Mode demo publik (`OPENJOB_PUBLIC_DEMO`), mode pengujian lokal dengan Mailpit (`OPENJOB_LOCAL_QA`, `OPENJOB_DEMO_MAIL`), dan pengecekan fitur `passwordReset`/`emailVerification` yang selalu aktif.
+- **Endpoint dobel yang dihapus.** `GET /api/users/:id`, `GET /api/profile/bookmarks`, `GET /api/applications/user/:userId`, `GET /api/applications/job/:jobId`, `GET /api/jobs/category/:categoryId`, `GET /api/jobs/:jobId/bookmark/:id`, dan `GET /api/categories/:id`. Datanya tetap tersedia lewat endpoint lain. `DELETE /api/companies/:id` juga dihapus supaya bukti lowongan perusahaan tidak bisa hilang.
+- **File digabung.** `dev/demoSeed.cjs` masuk ke `dev/sandbox.cjs`, `middlewares/validate.js` ke `routes/categories.js`, `bookmarkQuery.js` ke `routes/bookmarks.js`, dan `docs/MENJALANKAN-OPENJOB.md` ke `README.md`. `documentCleanup.js` memakai lokasi folder dari `documentStore.js`.
+- **Perbaikan.** Lowongan tersimpan kini membawa label risiko, jadi lowongan Bahaya di halaman Tersimpan tidak lagi menampilkan tombol Lamar.
+- **Dokumentasi.** Panduan email memakai Brevo, jumlah endpoint cache diperbarui menjadi empat, dan teks yang sudah tidak berlaku dibetulkan.

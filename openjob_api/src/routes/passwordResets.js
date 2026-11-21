@@ -43,7 +43,7 @@ router.post("/", async (req, res, next) => {
       "Pemulihan akun belum tersedia. Silakan coba lagi nanti.",
     );
   }
-  if (process.env.OPENJOB_DEMO === "1" && process.env.OPENJOB_DEMO_MAIL !== "1")
+  if (process.env.OPENJOB_DEMO === "1")
     return fail(res, 503, "Pengiriman email belum tersedia pada demo ini.");
   let db;
   const respondAt = Date.now() + 250;

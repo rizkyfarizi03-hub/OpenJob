@@ -44,11 +44,7 @@ router.post("/", verify, async (req, res, next) => {
         message: "Email Anda sudah terverifikasi.",
       });
     }
-    if (
-      !requests.configured() ||
-      (process.env.OPENJOB_DEMO === "1" &&
-        process.env.OPENJOB_DEMO_MAIL !== "1")
-    ) {
+    if (!requests.configured() || process.env.OPENJOB_DEMO === "1") {
       await db.query("ROLLBACK");
       return fail(
         res,

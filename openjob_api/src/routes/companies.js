@@ -236,11 +236,7 @@ router.post(
           400,
           "Email gratisan (Gmail, Yahoo, dan sejenisnya) tidak bisa diverifikasi sebagai email resmi. Gunakan email dengan domain perusahaan.",
         );
-      if (
-        !verification.configured() ||
-        (process.env.OPENJOB_DEMO === "1" &&
-          process.env.OPENJOB_DEMO_MAIL !== "1")
-      )
+      if (!verification.configured() || process.env.OPENJOB_DEMO === "1")
         return await abort(
           503,
           "Pengiriman email verifikasi belum tersedia. Silakan coba lagi nanti.",
@@ -278,28 +274,6 @@ router.post(
     }
   },
 );
-router.delete("/:id", ...employer, async (req, res, next) => {
-  try {
-    const jobs = await pool.query(
-      "SELECT id FROM jobs WHERE company_id=$1 LIMIT 1",
-      [req.params.id],
-    );
-    if (jobs.rowCount)
-      return fail(res, 409, "Perusahaan masih memiliki lowongan");
-    const result = await pool.query(
-      "DELETE FROM companies WHERE id=$1 AND owner_id=$2 RETURNING id",
-      [req.params.id, req.userId],
-    );
-    if (!result.rowCount)
-      return fail(res, 404, "Perusahaan tidak ditemukan atau bukan milik Anda");
-    await scope.invalidate(scope.company(req.params.id));
-    res.json({ status: "success", message: "Perusahaan dihapus" });
-  } catch (e) {
-    if (["23503", "23001"].includes(e.code))
-      return fail(res, 409, "Data masih digunakan dan tidak dapat dihapus");
-    next(e);
-  }
-});
 router.get("/:id/logo", async (req, res, next) => {
   try {
     const { rows } = await pool.query(

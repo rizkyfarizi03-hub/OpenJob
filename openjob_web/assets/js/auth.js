@@ -76,27 +76,13 @@ function auth(register, p) {
           "",
         )) +
     "</p>" +
-    (state.demo || state.publicDemo
-      ? '<div class="notice">Akun contoh, password <strong>DemoOpenJob123!</strong><br>Pelamar: pelamar@example.com<br>Perekrut: perekrut@example.com<br>Admin: admin@example.com<br>' +
-        (state.publicDemo
-          ? "Akun contoh dipakai bersama pengunjung lain."
-          : "Data demo hilang saat server dihentikan.") +
-        "</div>"
+    (state.demo
+      ? '<div class="notice">Akun contoh, password <strong>DemoOpenJob123!</strong><br>Pelamar: pelamar@example.com<br>Perekrut: perekrut@example.com<br>Admin: admin@example.com<br>Data demo hilang saat server dihentikan.</div>'
       : "") +
     "</section></div>"
   );
 }
 function passwordRecovery(reset) {
-  if (state.features && !state.features.passwordReset)
-    return (
-      '<div class="container section">' +
-      empty(
-        "Server perlu diperbarui",
-        "Server masih memakai versi sebelumnya. Jalankan kembali OpenJob, lalu muat ulang halaman ini.",
-        link("#/login", "Kembali ke login"),
-      ) +
-      "</div>"
-    );
   if (reset && !resetToken)
     return (
       '<div class="container section">' +
@@ -148,16 +134,6 @@ function passwordRecovery(reset) {
   );
 }
 function verificationPage() {
-  if (!state.features?.emailVerification)
-    return (
-      '<div class="container section">' +
-      empty(
-        "Server perlu diperbarui",
-        "Jalankan kembali OpenJob untuk memuat fitur verifikasi email.",
-        link("#/login", "Kembali ke login"),
-      ) +
-      "</div>"
-    );
   let content;
   if (verificationToken)
     content =
@@ -190,11 +166,9 @@ function verificationPage() {
     "</section></div>"
   );
 }
-const needsVerification = () =>
-  Boolean(state.features?.emailVerification) &&
-  state.user?.email_verified_at === null;
-// Demo tanpa Mailpit tidak mengirim email, jadi akun baru tidak bisa diverifikasi.
-const mailUnavailable = () => state.demo && !state.features?.demoMail;
+const needsVerification = () => state.user?.email_verified_at === null;
+// Demo tidak mengirim email, jadi akun baru tidak bisa diverifikasi.
+const mailUnavailable = () => state.demo;
 const demoMailNote =
   "Mode demo ini tidak mengirim email, jadi akun baru tidak bisa diverifikasi. Untuk mencoba alur lengkap, masuk dengan akun contoh di halaman Masuk.";
 function verificationNotice() {

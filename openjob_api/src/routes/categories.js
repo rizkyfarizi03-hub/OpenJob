@@ -3,7 +3,6 @@ const Joi = require("joi");
 
 const { randomUUID } = require("crypto");
 const pool = require("../database");
-const validate = require("../middlewares/validate");
 
 const router = express.Router();
 const { identity, roles } = require("../middlewares/access");
@@ -21,6 +20,16 @@ router.use((req, res, next) => {
 // Middleware Authentication
 const verifyToken = require("../middlewares/verifyToken");
 
+// Validasi body dengan Joi; hasil yang sudah dibersihkan disimpan di req.validatedBody.
+const validate = (schema) => (req, res, next) => {
+  const { error, value } = schema.validate(req.body);
+  if (error)
+    return res
+      .status(400)
+      .json({ status: "failed", message: error.details[0].message });
+  req.validatedBody = value;
+  next();
+};
 // Validasi Category dengan Joi
 const categorySchema = Joi.object({
   name: Joi.string().trim().min(1).max(100).required(),
@@ -65,30 +74,6 @@ router.get("/", async (req, res, next) => {
       data: {
         categories: result.rows,
       },
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Lihat Category Berdasarkan ID
-router.get("/:id", async (req, res, next) => {
-  try {
-    const result = await pool.query(
-      "SELECT id, name, created_at, updated_at FROM categories WHERE id = $1",
-      [req.params.id],
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        status: "failed",
-        message: "Category tidak ditemukan",
-      });
-    }
-
-    return res.status(200).json({
-      status: "success",
-      data: result.rows[0],
     });
   } catch (error) {
     next(error);

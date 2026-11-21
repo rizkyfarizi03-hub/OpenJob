@@ -4,7 +4,15 @@ const { randomUUID } = require("crypto");
 const pool = require("../database");
 
 const router = express.Router();
-const bookmarkQuery = require("../bookmarkQuery");
+// Label risiko ikut dibaca supaya lowongan Bahaya yang disimpan tidak menampilkan tombol Lamar.
+const bookmarkQuery = `SELECT b.id, b.user_id, b.job_id, b.created_at,
+ j.company_id, j.category_id, j.title, j.description, j.job_type, j.experience_level,
+ j.location_type, j.location_city,
+ CASE WHEN j.is_salary_visible THEN j.salary_min ELSE NULL END AS salary_min,
+ CASE WHEN j.is_salary_visible THEN j.salary_max ELSE NULL END AS salary_max, j.is_salary_visible,
+ j.status, j.created_at AS job_created_at, j.risk_level, c.name AS company_name, c.logo_updated_at AS company_logo_updated_at,
+ c.email_verified_at AS company_email_verified_at
+ FROM bookmarks b JOIN jobs j ON j.id = b.job_id JOIN companies c ON c.id = j.company_id`;
 const cachedResponse = require("../cachedResponse");
 const scope = require("../cacheScope");
 
@@ -49,30 +57,6 @@ router.post("/jobs/:jobId/bookmark", ...auth, async (req, res, next) => {
       return failure(res, 400, "Bookmark sudah ada");
     }
 
-    return next(error);
-  }
-});
-
-// Lihat Detail Bookmark
-router.get("/jobs/:jobId/bookmark/:id", ...auth, async (req, res, next) => {
-  try {
-    const { jobId, id } = req.params;
-
-    const result = await pool.query(
-      `SELECT * FROM bookmarks
-       WHERE id = $1 AND job_id = $2 AND user_id = $3`,
-      [id, jobId, req.userId],
-    );
-
-    if (result.rows.length === 0) {
-      return failure(res, 404, "Bookmark tidak ditemukan");
-    }
-
-    return res.status(200).json({
-      status: "success",
-      data: result.rows[0],
-    });
-  } catch (error) {
     return next(error);
   }
 });

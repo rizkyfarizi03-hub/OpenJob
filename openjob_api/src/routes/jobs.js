@@ -106,8 +106,7 @@ async function list(req, res, next) {
       );
     for (const key of ["job_type", "location_type", "experience_level"])
       if (q[key]) add(`j.${key} = ?`, q[key]);
-    if (q.category || req.params.categoryId)
-      add("j.category_id = ?", req.params.categoryId || q.category);
+    if (q.category) add("j.category_id = ?", q.category);
     if (req.params.companyId) add("j.company_id = ?", req.params.companyId);
     const clause = where.length ? " WHERE " + where.join(" AND ") : "";
     const count = await pool.query(
@@ -208,7 +207,6 @@ router.post(
 );
 router.get("/", list);
 router.get("/company/:companyId", list);
-router.get("/category/:categoryId", list);
 router.get("/:id", async (req, res, next) => {
   try {
     const { rows } = await pool.query(

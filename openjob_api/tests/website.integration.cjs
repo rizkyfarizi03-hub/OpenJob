@@ -96,11 +96,12 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
         ).code,
         400,
       );
-      assert.equal((await call("/users/" + candidate.id)).code, 401);
+      assert.equal((await call("/profile")).code, 401);
+      // Endpoint lama GET /users/:id sudah diganti GET /profile.
       assert.equal(
-        (await call("/users/" + candidate.id, "GET", null, stranger.token))
+        (await call("/users/" + candidate.id, "GET", null, candidate.token))
           .code,
-        403,
+        404,
       );
       assert.equal(
         (await call("/profile", "GET", null, candidate.token)).body.data.email,
@@ -261,7 +262,7 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
       for (const p of [
         "/jobs/" + job,
         "/jobs/company/" + company,
-        "/jobs/category/" + category,
+        "/jobs?category=" + category,
       ]) {
         const x = (await call(p)).body.data;
         assert.equal((x.jobs ? x.jobs[0] : x).salary_max, null);
@@ -312,11 +313,6 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
           .bookmarks[0].salary_min,
         null,
       );
-      assert.equal(
-        (await call("/profile/bookmarks", "GET", null, candidate.token)).body
-          .data.bookmarks[0].salary_min,
-        null,
-      );
       await call(
         "/jobs/" + job,
         "PUT",
@@ -328,11 +324,6 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
           .bookmarks[0].salary_min,
         6000000,
       );
-      assert.equal(
-        (await call("/profile/bookmarks", "GET", null, candidate.token)).body
-          .data.bookmarks[0].salary_min,
-        6000000,
-      );
       await call(
         "/jobs/" + job,
         "PUT",
@@ -342,11 +333,6 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
       assert.equal(
         (await call("/bookmarks", "GET", null, candidate.token)).body.data
           .bookmarks[0].salary_min,
-        null,
-      );
-      assert.equal(
-        (await call("/profile/bookmarks", "GET", null, candidate.token)).body
-          .data.bookmarks[0].salary_min,
         null,
       );
       assert.equal(
@@ -651,24 +637,16 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
         ).code,
         404,
       );
+      // Daftar lamaran hanya berisi lamaran sendiri atau ke lowongan sendiri.
+      for (const token of [stranger.token, other.token])
+        assert.equal(
+          (await call("/applications?job_id=" + job, "GET", null, token)).body
+            .data.applications.length,
+          0,
+        );
       assert.equal(
-        (
-          await call(
-            "/applications/user/" + candidate.id,
-            "GET",
-            null,
-            stranger.token,
-          )
-        ).code,
-        403,
-      );
-      assert.equal(
-        (await call("/applications/job/" + job, "GET", null, other.token)).code,
-        403,
-      );
-      assert.equal(
-        (await call("/applications/job/" + job, "GET", null, owner.token)).body
-          .data.applications.length,
+        (await call("/applications?job_id=" + job, "GET", null, owner.token))
+          .body.data.applications.length,
         1,
       );
       assert.equal(
@@ -690,9 +668,10 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
         (await call("/jobs/" + job, "DELETE", null, owner.token)).code,
         409,
       );
+      // Perusahaan tidak bisa dihapus lewat API supaya bukti lowongan tetap ada.
       assert.equal(
         (await call("/companies/" + company, "DELETE", null, owner.token)).code,
-        409,
+        404,
       );
       // Database restrictions also protect history independently of route checks.
       await assert.rejects(
@@ -1068,11 +1047,7 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
         200,
       );
       for (const token of [account.token, second.body.data.accessToken]) {
-        for (const path of [
-          "/profile",
-          "/profile/bookmarks",
-          "/users/" + account.id,
-        ])
+        for (const path of ["/profile", "/bookmarks"])
           assert.equal((await call(path, "GET", null, token)).code, 401);
       }
       for (const refreshToken of [
@@ -1226,13 +1201,13 @@ test("OpenJob website: authentication, privacy, search and recruitment lifecycle
       assert.equal(
         (
           await call(
-            "/applications/job/" + job + "?limit=1",
+            "/applications?limit=1&job_id=" + job,
             "GET",
             null,
             other.token,
           )
-        ).code,
-        403,
+        ).body.data.applications.length,
+        0,
       );
     },
   );

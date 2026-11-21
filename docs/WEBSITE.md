@@ -123,12 +123,11 @@ Lowongan berlabel Bahaya tidak menerima lamaran. Lowongan berlabel Bahaya atau y
 
 ## Perubahan kontrak API
 
-Website memanggil `/api/*`. Endpoint lama seperti `/jobs`, `/applications`, dan `/documents` tetap tersedia dengan aturan akses baru yang sama. `GET /` sekarang HTML website; status JSON tersedia di `/health` atau `/api/health`.
+Semua endpoint ada di bawah `/api`. `GET /` adalah website; status JSON tersedia di `/api/health`. Endpoint lama dari spesifikasi awal yang isinya dobel sudah dihapus: `GET /api/users/:id` (pakai `GET /api/profile`), `GET /api/profile/bookmarks` (pakai `GET /api/bookmarks`), `GET /api/applications/user/:userId` dan `/job/:jobId` (pakai `GET /api/applications?job_id=`), `GET /api/jobs/category/:categoryId` (pakai `GET /api/jobs?category=`), `GET /api/jobs/:jobId/bookmark/:id`, `GET /api/categories/:id`, dan `DELETE /api/companies/:id`.
 
 | Endpoint | Perilaku baru |
 | --- | --- |
 | `POST /api/users` | Role publik hanya `user` atau `employer` |
-| `GET /api/users/:id` | Harus login dan hanya akun sendiri |
 | `GET /api/jobs` | Default hanya `open`; `status=all` untuk semua; default 12 item, maksimal 50; `data.pagination` tersedia |
 | `GET /api/jobs/mine` | Lowongan milik perekrut, termasuk gaji privat dan jumlah pelamar |
 | `GET /api/companies/mine` | Perusahaan milik perekrut |

@@ -125,7 +125,7 @@ function companyForm(id, thenJob = false) {
 // Lowongan baru butuh email terverifikasi dan minimal satu perusahaan.
 async function openJobForm(id) {
   if (!id) {
-    if (state.features?.emailVerification) state.user = await api("/profile");
+    state.user = await api("/profile");
     if (needsVerification()) {
       showDialog(
         "Verifikasi email terlebih dahulu",
@@ -309,8 +309,8 @@ async function apply(id) {
   }
   if (state.user.role !== "user")
     throw Error("Gunakan akun pelamar untuk mengirim lamaran");
-  if (state.features?.emailVerification) state.user = await api("/profile");
-  if (state.features?.emailVerification && !state.user.email_verified_at) {
+  state.user = await api("/profile");
+  if (!state.user.email_verified_at) {
     showDialog(
       "Verifikasi email terlebih dahulu",
       "<p>Anda bisa menyiapkan CV sekarang. Verifikasi email diperlukan sebelum mengirim lamaran.</p>" +

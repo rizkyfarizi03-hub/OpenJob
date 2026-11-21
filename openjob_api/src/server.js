@@ -53,12 +53,7 @@ api.get("/health", (req, res) => {
   res.json({
     status: "success",
     demo: process.env.OPENJOB_DEMO === "1",
-    localQa: process.env.OPENJOB_LOCAL_QA === "1",
-    publicDemo: process.env.OPENJOB_PUBLIC_DEMO === "1",
     features: {
-      passwordReset: true,
-      emailVerification: true,
-      demoMail: process.env.OPENJOB_DEMO_MAIL === "1",
       riskAi: require("./ai/gemini").enabled(),
     },
   });
