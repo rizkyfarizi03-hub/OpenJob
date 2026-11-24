@@ -66,6 +66,92 @@ function cvFor(rng, [name, city, roleKey]) {
   };
 }
 
+// Perusahaan dan lowongan contoh yang sengaja memuat tanda penipuan umum.
+function suspiciousSamples(ago, users, companyRows, lockedHash, rules) {
+  const owner = "seed-recruiter-kilat-karier";
+  users.push({
+    id: owner,
+    name: "Rekrutmen Kilat",
+    email: "hr.kilat-karier@example.com",
+    password_hash: lockedHash,
+    role: "employer",
+    created_at: ago(20 * B.DAY),
+    email_verified_at: null,
+  });
+  const company = {
+    id: "kilat-karier-contoh",
+    name: "Kilat Karier (contoh)",
+    location: "Jakarta",
+    description:
+      "Perusahaan fiktif untuk demo. Lowongannya sengaja memuat tanda penipuan yang sering ditemui.",
+    owner_id: owner,
+    created_at: ago(20 * B.DAY),
+    logo_updated_at: null,
+    website: null,
+    email: null,
+    email_verified_at: null,
+  };
+  const nilai = perusahaan.rules(company);
+  Object.assign(company, {
+    risk_level: nilai.level,
+    risk_reasons: JSON.stringify(nilai.reasons),
+    risk_source: "aturan",
+    risk_checked_at: company.created_at,
+  });
+  companyRows.push(company);
+  const samples = [
+    [
+      "category-admin",
+      "Admin Online, Kerja dari Rumah",
+      "Kerja santai 2 jam sehari dari HP. Peserta yang lolos wajib membayar biaya pendaftaran Rp150.000 ke rekening koordinator sebelum mulai bekerja. Gaji Rp8 juta per minggu.",
+      "part-time",
+      "remote",
+      7,
+    ],
+    [
+      "category-customer",
+      "Customer Service Paruh Waktu",
+      "Menjawab chat pelanggan toko daring dari rumah. Jam kerja fleksibel, cocok untuk mahasiswa. Info lengkap dan formulir pendaftaran di link bit.ly/cs-kilat.",
+      "part-time",
+      "remote",
+      30,
+    ],
+    [
+      "category-manufacturing",
+      "Operator Produksi Luar Negeri",
+      "Dibuka lowongan kerja ke luar negeri untuk operator pabrik di Taiwan. Proses cepat, berangkat bulan depan. Kirim berkas lewat Telegram admin.",
+      "contract",
+      "on-site",
+      52,
+    ],
+  ];
+  return samples.map(([category, title, description, type, place, hours]) => {
+    const result = rules(title + "\n" + description);
+    return {
+      id: "job-" + randomUUID(),
+      owner_id: owner,
+      company_id: company.id,
+      category_id: category,
+      title,
+      description,
+      job_type: type,
+      experience_level: "entry",
+      location_type: place,
+      location_city: "Jakarta",
+      salary_min: null,
+      salary_max: null,
+      is_salary_visible: false,
+      status: "open",
+      created_at: ago(hours * B.HOUR),
+      openings: null,
+      risk_level: result.level,
+      risk_reasons: JSON.stringify(result.reasons),
+      risk_source: "aturan",
+      risk_checked_at: ago(hours * B.HOUR),
+    };
+  });
+}
+
 // Profil akun contoh pelamar (Nadia Putri).
 const demoApplicantProfile = {
   user_id: "demo-applicant",
@@ -279,6 +365,9 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
     job.risk_source = "aturan";
     job.risk_checked_at = job.created_at;
   }
+  // Contoh lowongan mencurigakan supaya label Perlu diperjelas dan Bahaya bisa dilihat di demo.
+  // Labelnya tetap dihasilkan aturan pemeriksaan yang sama; pelamar contoh tidak melamar ke sini.
+  const flagged = suspiciousSamples(ago, users, companyRows, lockedHash, rules);
 
   const documents = [],
     files = [],
@@ -421,7 +510,7 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
       "risk_source",
       "risk_checked_at",
     ],
-    jobs,
+    [...jobs, ...flagged],
   );
   await B.insertMany(
     db,

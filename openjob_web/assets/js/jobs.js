@@ -15,25 +15,37 @@ function ago(v) {
 }
 // Hasil pemeriksaan otomatis lowongan. Sistem hanya menilai tanda yang terlihat,
 // jadi label terendah berbunyi "Tidak ada tanda bahaya", bukan jaminan aman.
+// Satu kosakata di semua tempat: kartu, detail, dasbor, dan papan rambu beranda.
 const RISK_LABELS = {
   tinggi: ["Bahaya", "risk"],
-  sedang: ["Sedang", "warn"],
+  sedang: ["Perlu diperjelas", "warn"],
   rendah: ["Tidak ada tanda bahaya", "safe"],
 };
+// Label berbentuk rambu; pembaca layar mendengar "Hasil pemeriksaan: Bahaya".
 const riskTag = (j) => {
   const found = RISK_LABELS[j.risk_level];
   return found
-    ? '<span class="tag ' + found[1] + '">' + found[0] + "</span>"
+    ? '<span class="tag sign-tag ' +
+        found[1] +
+        '">' +
+        sign(found[1]) +
+        '<span class="visually-hidden">Hasil pemeriksaan: </span>' +
+        found[0] +
+        "</span>"
     : "";
 };
-// Di kartu hanya label Bahaya dan Sedang yang tampil; "Tidak ada tanda bahaya"
-// cukup di halaman detail supaya kartu tidak penuh label.
-const cardRiskTag = (j) => (j.risk_level === "rendah" ? "" : riskTag(j));
 const riskSource = (j) =>
   j.risk_source === "ai" ? "AI dan aturan kata kunci" : "aturan kata kunci";
 // Ajakan memeriksa sendiri, tampil di setiap lowongan apa pun hasil pemeriksaannya.
-const riskAdvice =
-  "Sebelum melamar, pastikan lowongan ini resmi: cocokkan dengan situs dan email resmi perusahaan. Perusahaan yang sah tidak meminta biaya apa pun dari pelamar. Jangan transfer uang atau mengirim data pribadi sebelum yakin.";
+const riskAdvice = [
+  "Perusahaan yang sah tidak meminta biaya apa pun dari pelamar.",
+  "Cocokkan lowongan dengan situs dan email resmi perusahaan.",
+  "Jangan transfer uang atau mengirim data pribadi sebelum yakin.",
+];
+const adviceList = () =>
+  '<ul class="advice">' +
+  riskAdvice.map((t) => "<li>" + icon("check") + t + "</li>").join("") +
+  "</ul>";
 // Peringatan dan hasil pemeriksaan di halaman detail lowongan.
 function riskNotice(j) {
   const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
@@ -46,27 +58,33 @@ function riskNotice(j) {
         : j.risk_level === "rendah"
           ? "Pemeriksaan otomatis tidak menemukan tanda bahaya"
           : "Lowongan ini belum selesai diperiksa";
+  const kind = (RISK_LABELS[j.risk_level] || ["", "pending"])[1];
   return (
-    '<div class="notice risk ' +
+    '<section class="notice risk ' +
     (flagged ? j.risk_level : "rendah") +
-    '"><strong>' +
+    '" aria-label="Hasil pemeriksaan lowongan"><div class="risk-head">' +
+    (kind === "pending" ? icon("clock") : sign(kind)) +
+    "<strong>" +
     title +
-    "</strong>" +
+    "</strong></div>" +
     (flagged && reasons.length
-      ? "<ul>" +
+      ? '<ul class="risk-reasons">' +
         reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
         "</ul>"
       : "") +
-    "<small>" +
-    riskAdvice +
-    (j.risk_level ? " Diperiksa otomatis dengan " + riskSource(j) + "." : "") +
-    "</small></div>"
+    adviceList() +
+    (j.risk_level
+      ? '<p class="risk-source">Diperiksa otomatis dengan ' +
+        riskSource(j) +
+        ".</p>"
+      : "") +
+    "</section>"
   );
 }
 // Penjelasan hasil pemeriksaan untuk perekrut di dasbor.
 function riskDetail(j) {
   if (!RISK_LABELS[j.risk_level])
-    return '<small class="muted">Sedang diperiksa…</small>';
+    return '<small class="muted">Belum selesai diperiksa…</small>';
   const reasons = Array.isArray(j.risk_reasons) ? j.risk_reasons : [];
   // Lowongan tanpa tanda bahaya cukup labelnya; alasan hanya untuk Bahaya dan Sedang.
   if (j.risk_level === "rendah" || !reasons.length) return riskTag(j);
@@ -83,9 +101,15 @@ function riskDetail(j) {
 // Penjelasan label untuk perekrut: satu baris, rinciannya dibuka bila perlu.
 const riskLegend =
   '<details class="risk-legend"><summary>Setiap lowongan diperiksa otomatis dari tanda penipuan. Apa arti labelnya?</summary><ul>' +
-  '<li><span class="tag risk">Bahaya</span> Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah dan lowongan tidak menerima lamaran.</li>' +
-  '<li><span class="tag warn">Sedang</span> Ada hal yang perlu diperjelas, misalnya deskripsi terlalu singkat, janji penghasilan tidak wajar, tautan ke luar situs, atau tawaran kerja luar negeri. Pelamar melihat peringatan kuning.</li>' +
-  '<li><span class="tag safe">Tidak ada tanda bahaya</span> Pemeriksaan tidak menemukan tanda penipuan. Ini bukan jaminan; pelamar tetap diminta mengecek sendiri.</li>' +
+  "<li>" +
+  riskTag({ risk_level: "tinggi" }) +
+  " Ada tanda penipuan yang kuat, misalnya meminta biaya, transfer, deposit, atau berkaitan dengan judi online. Pelamar melihat peringatan merah dan lowongan tidak menerima lamaran.</li>" +
+  "<li>" +
+  riskTag({ risk_level: "sedang" }) +
+  " Ada hal yang perlu diperjelas, misalnya deskripsi terlalu singkat, janji penghasilan tidak wajar, tautan ke luar situs, atau tawaran kerja luar negeri. Pelamar melihat peringatan kuning.</li>" +
+  "<li>" +
+  riskTag({ risk_level: "rendah" }) +
+  " Pemeriksaan tidak menemukan tanda penipuan. Ini bukan jaminan; pelamar tetap diminta mengecek sendiri.</li>" +
   "</ul><p>Setiap kali isi lowongan diubah, lowongan diperiksa ulang.</p></details>";
 // Deskripsi lowongan: baris pendek yang berdiri sendiri dan diikuti isi (misalnya
 // "Tanggung jawab") ditebalkan sebagai sub-judul. Semua teks tetap di-escape.
@@ -112,19 +136,19 @@ function descriptionHtml(text) {
 // Jumlah orang yang dibutuhkan, bila perekrut mengisinya.
 const openingsText = (j) => Number(j.openings) + " orang";
 const isNew = (v) => Date.now() - new Date(v) < 3 * 86400000;
-// Rambu di kartu: Bahaya dan Sedang dengan alasannya di halaman detail; lowongan tanpa
-// tanda bahaya hanya bertanda "Diperiksa", bukan jaminan aman.
-const cardRisk = (j) =>
-  j.risk_level === "rendah"
-    ? '<span class="tag checked">' + icon("check") + "Diperiksa</span>"
-    : cardRiskTag(j);
+// Rambu di kartu memakai label yang sama dengan halaman detail.
+const cardRisk = riskTag;
+// Lowongan Bahaya tidak ditawarkan untuk disimpan; yang terlanjur disimpan tetap bisa dilepas.
 const bookmarkButton = (j) =>
-  !state.user || state.user.role === "user"
+  (!state.user || state.user.role === "user") &&
+  (j.risk_level !== "tinggi" || state.bookmarks.has(j.id))
     ? '<button class="icon-btn ' +
       (state.bookmarks.has(j.id) ? "saved" : "") +
       '" data-action="bookmark" data-id="' +
       esc(j.id) +
-      '" aria-label="Simpan lowongan" aria-pressed="' +
+      '" aria-label="' +
+      (state.bookmarks.has(j.id) ? "Hapus dari simpanan" : "Simpan lowongan") +
+      '" aria-pressed="' +
       state.bookmarks.has(j.id) +
       '">' +
       icon("bookmark") +
@@ -245,10 +269,14 @@ function searchForm(p = new URLSearchParams(), cls = "") {
 const signBoard =
   '<figure class="sign-board" aria-label="Tiga hasil pemeriksaan lowongan">' +
   '<div class="sign safe">' +
-  icon("check") +
+  sign("safe") +
   "<div><strong>Tidak ada tanda bahaya</strong><small>Pemeriksaan tidak menemukan tanda penipuan</small></div></div>" +
-  '<div class="sign warn"><span class="sign-icon">!</span><div><strong>Perlu diperjelas</strong><small>Deskripsi minim atau gaji tak wajar</small></div></div>' +
-  '<div class="sign risk"><span class="sign-icon">!</span><div><strong>Bahaya</strong><small>Meminta biaya atau transfer, tidak bisa dilamar</small></div></div>' +
+  '<div class="sign warn">' +
+  sign("warn") +
+  "<div><strong>Perlu diperjelas</strong><small>Deskripsi minim atau gaji tak wajar</small></div></div>" +
+  '<div class="sign risk">' +
+  sign("risk") +
+  "<div><strong>Bahaya</strong><small>Meminta biaya atau transfer, tidak bisa dilamar</small></div></div>" +
   "</figure>";
 // Saring cepat di beranda memakai filter yang sudah ada di pencarian.
 const quickFilters = [
@@ -305,6 +333,7 @@ async function home() {
         ),
       )
       .join("") +
+    link("#/jobs", "Semua bidang", "text-link more-fields") +
     '</div></div></section><section class="latest"><div class="container"><div class="section-head"><h2>Lowongan terbaru</h2>' +
     link("#/jobs", "Lihat semua lowongan", "text-link") +
     '</div><div class="job-grid">' +
@@ -313,6 +342,8 @@ async function home() {
       : empty(
           "Belum ada lowongan aktif",
           "Lowongan yang tayang akan muncul di sini.",
+          "",
+          "bag",
         )) +
     '</div></div></section><div class="container"><section class="section"><h2 class="section-title">Tiga lapis pemeriksaan</h2><div class="layers">' +
     checkLayers
@@ -404,6 +435,16 @@ function activeFilters(params) {
     "</div>"
   );
 }
+// Arti rambu untuk pencari kerja, satu baris di atas hasil pencarian.
+const riskKey =
+  '<ul class="risk-key" aria-label="Arti rambu pemeriksaan">' +
+  "<li>" +
+  riskTag({ risk_level: "rendah" }) +
+  "</li><li>" +
+  riskTag({ risk_level: "sedang" }) +
+  "<span>baca catatannya dulu</span></li><li>" +
+  riskTag({ risk_level: "tinggi" }) +
+  "<span>tidak bisa dilamar</span></li></ul>";
 // Nomor halaman: halaman pertama, terakhir, dan dua di sekitar halaman sekarang.
 function pageNumbers(p) {
   const nums = [...new Set([1, p.page - 1, p.page, p.page + 1, p.pages])]
@@ -495,10 +536,12 @@ async function listing(params) {
       params.get("posted"),
       "Semua waktu",
     ) +
-    '<button class="btn full">Terapkan filter</button></form></aside><section><div class="results-head"><h2>' +
+    '<button class="btn full">Terapkan filter</button></form></aside><section>' +
+    riskKey +
+    '<div class="results-head"><h2>' +
     p.total +
     " lowongan" +
-    (title ? " " + esc(title) : "") +
+    (title ? " untuk “" + esc(title) + "”" : "") +
     (city ? " di " + esc(city) : "") +
     '</h2><label class="sort">Urutkan<select id="job-sort"><option value="newest">Terbaru</option><option value="salary" ' +
     (params.get("sort") === "salary" ? "selected" : "") +
@@ -509,6 +552,7 @@ async function listing(params) {
           "Belum ada yang cocok",
           "Coba kata kunci lain atau kurangi filter pencarian.",
           link("#/jobs", "Lihat semua lowongan", "btn secondary"),
+          "search",
         )) +
     "</div>" +
     (p.pages > 1 ? pageNumbers(p) : "") +
@@ -541,7 +585,10 @@ async function jobDetail(id) {
     "<small>" +
     esc(j.location_city || label(j.location_type)) +
     "</small></div>" +
-    statusTag(j.status) +
+    // Pil hijau "Aktif" menyesatkan di lowongan Bahaya.
+    (j.risk_level === "tinggi" && j.status === "open"
+      ? ""
+      : statusTag(j.status)) +
     '</div><h1 class="detail-title">' +
     esc(j.title) +
     '</h1><div class="tags"><span class="tag">' +
@@ -552,7 +599,10 @@ async function jobDetail(id) {
     esc(label(j.location_type)) +
     "</span>" +
     riskTag(j) +
-    '</div><div class="detail-summary"><div><span>Gaji per bulan</span><strong>' +
+    "</div>" +
+    // Hasil pemeriksaan dibaca sebelum rincian lowongan: cek dulu, baru melamar.
+    riskNotice(j) +
+    '<div class="detail-summary"><div><span>Gaji per bulan</span><strong>' +
     esc(salary(j)) +
     "</strong></div><div><span>Bidang pekerjaan</span><strong>" +
     esc(j.category_name) +
@@ -570,7 +620,6 @@ async function jobDetail(id) {
     date(j.created_at) +
     ")" +
     "</strong></div></div>" +
-    riskNotice(j) +
     '<div class="divider"></div><h2>Tentang pekerjaan ini</h2><div class="detail-description">' +
     descriptionHtml(j.description) +
     '</div></article><section class="panel"><h2>Tentang ' +
@@ -594,48 +643,111 @@ async function jobDetail(id) {
       "Lihat profil perusahaan " + icon("arrow"),
       "text-link",
     ) +
-    '</section></div><aside class="sticky"><div class="panel"><h2>Lamar posisi ini</h2><p class="muted tiny">Lamaran dikirim lewat akun OpenJob bersama CV pilihan Anda.</p>' +
-    (j.status === "open" && j.applicant_count != null
-      ? '<p class="applicant-count">' +
-        icon("users") +
-        applicantCount(j.applicant_count) +
-        "</p>"
-      : "") +
-    '<div class="stack">' +
-    (j.moderated_at
-      ? '<div class="notice moderated"><strong>Lowongan ini diturunkan admin OpenJob</strong>' +
-        (j.moderation_note
-          ? "<small>Alasan: " + esc(j.moderation_note) + "</small>"
-          : "") +
-        "</div>"
-      : a
-        ? '<div class="notice">Lamaran Anda: ' +
-          esc(label(a.status)) +
-          "</div>" +
-          link("#/account", "Lihat lamaran saya")
-        : j.status !== "open"
-          ? '<button class="btn full" disabled>Lowongan ditutup</button>'
-          : j.risk_level === "tinggi"
-            ? '<button class="btn full" disabled>Tidak menerima lamaran</button><p class="muted tiny">Lowongan berlabel Bahaya tidak menerima lamaran demi keamanan Anda.</p>'
-            : state.user && state.user.role !== "user"
+    "</section></div>" +
+    detailAside(j, a) +
+    "</div>" +
+    applyBar(j, a)
+  );
+}
+// Lowongan yang bisa dilamar oleh pengunjung ini.
+const canApply = (j, a) =>
+  !j.moderated_at &&
+  !a &&
+  j.status === "open" &&
+  j.risk_level !== "tinggi" &&
+  (!state.user || state.user.role === "user");
+const bookmarkWide = (j) =>
+  '<button class="btn secondary full" data-action="bookmark" data-id="' +
+  esc(j.id) +
+  '">' +
+  icon("bookmark") +
+  (state.bookmarks.has(j.id) ? "Tersimpan" : "Simpan lowongan") +
+  "</button>";
+// Panel samping detail lowongan: lamar, status lamaran, atau penjelasan bila tidak bisa dilamar.
+function detailAside(j, a) {
+  const seeker = !state.user || state.user.role === "user";
+  const blocked = j.risk_level === "tinggi" && !j.moderated_at && !a;
+  let panel;
+  if (blocked)
+    // Lowongan Bahaya: tidak ada ajakan melamar, jumlah pelamar, atau tombol simpan baru.
+    panel =
+      '<div class="panel blocked-panel">' +
+      sign("risk") +
+      "<h2>Lowongan ini tidak menerima lamaran</h2><p>Pemeriksaan menandainya <strong>Bahaya</strong>. Alasannya ada di bagian hasil pemeriksaan.</p>" +
+      link(
+        "#/jobs?category=" + encodeURIComponent(j.category_id),
+        "Cari lowongan serupa",
+        "btn full",
+      ) +
+      '<div class="already-contacted"><h3>Sudah terlanjur dihubungi atau transfer?</h3><ol>' +
+      "<li>Hentikan komunikasi dan jangan kirim uang atau data lagi.</li>" +
+      "<li>Simpan bukti: tangkapan layar chat, nomor rekening, dan bukti transfer.</li>" +
+      "<li>Laporkan lowongan ini di bawah, lalu hubungi bank Anda bila sudah transfer.</li>" +
+      "</ol></div>" +
+      (seeker && state.bookmarks.has(j.id)
+        ? '<div class="stack">' + bookmarkWide(j) + "</div>"
+        : "") +
+      "</div>";
+  else
+    panel =
+      '<div class="panel"><h2>Lamar posisi ini</h2><p class="muted tiny">Lamaran dikirim lewat akun OpenJob bersama CV pilihan Anda.</p>' +
+      (j.status === "open" &&
+      j.applicant_count != null &&
+      j.risk_level !== "sedang"
+        ? '<p class="applicant-count">' +
+          icon("users") +
+          applicantCount(j.applicant_count) +
+          "</p>"
+        : "") +
+      '<div class="stack">' +
+      (j.moderated_at
+        ? '<div class="notice moderated"><strong>Lowongan ini diturunkan admin OpenJob</strong>' +
+          (j.moderation_note
+            ? "<small>Alasan: " + esc(j.moderation_note) + "</small>"
+            : "") +
+          "</div>"
+        : a
+          ? '<div class="notice applied">' +
+            icon("check") +
+            "<div><strong>Lamaran Anda sudah terkirim</strong><small>Status sekarang: " +
+            esc(label(a.status)) +
+            "." +
+            (state.demo ? "" : " Perubahan tahap juga dikirim ke email Anda.") +
+            "</small></div></div>" +
+            link("#/account", "Lihat lamaran saya", "btn secondary full")
+          : j.status !== "open"
+            ? '<button class="btn full" disabled>Lowongan ditutup</button>'
+            : !seeker
               ? '<div class="notice">Gunakan akun pelamar untuk mengirim lamaran.</div>'
               : '<button class="btn full" data-action="apply" data-id="' +
                 esc(j.id) +
                 '">Lamar sekarang</button>') +
-    (!state.user || state.user.role === "user"
-      ? '<button class="btn secondary full" data-action="bookmark" data-id="' +
-        esc(j.id) +
-        '">' +
-        icon("bookmark") +
-        (state.bookmarks.has(j.id) ? "Tersimpan" : "Simpan lowongan") +
-        "</button>"
-      : "") +
-    '</div></div><div class="notice">Jaga informasi pribadi Anda. Proses lamaran dilakukan melalui akun OpenJob.</div>' +
+      (seeker ? bookmarkWide(j) : "") +
+      "</div></div>";
+  return (
+    '<aside class="sticky">' +
+    panel +
+    '<div class="notice">Jaga informasi pribadi Anda. Proses lamaran dilakukan melalui akun OpenJob.</div>' +
     (state.user?.id === j.owner_id
       ? ""
       : '<p class="report-link"><button type="button" class="text-link" data-action="report-job" data-id="' +
         esc(j.id) +
         '">Laporkan lowongan ini</button></p>') +
     "</aside></div></div>"
+  );
+}
+// Di HP tombol lamar menempel di bawah layar, dalam jangkauan jempol.
+function applyBar(j, a) {
+  if (!canApply(j, a)) return "";
+  return (
+    '<div class="apply-bar"><div><strong>' +
+    esc(j.title) +
+    "</strong>" +
+    (j.risk_level === "sedang"
+      ? '<small class="warn-line">' + sign("warn") + "Baca catatan dulu</small>"
+      : "<small>" + esc(salary(j)) + "</small>") +
+    '</div><button class="btn" data-action="apply" data-id="' +
+    esc(j.id) +
+    '">Lamar sekarang</button></div>'
   );
 }

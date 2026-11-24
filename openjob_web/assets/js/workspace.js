@@ -2,28 +2,27 @@
 // Kerangka dasbor dan tabel lamaran yang dipakai pelamar dan perekrut.
 function workspace(content, section, employer = false, notice = true) {
   const isAdmin = state.user?.role === "admin";
-  const adminLinks = isAdmin
+  // Admin hanya melihat tugasnya sendiri: laporan lebih dulu, lalu kategori.
+  const links = isAdmin
     ? [
-        ["admin/categories", "tag", "Kategori Lowongan"],
-        ["admin/reports", "file", "Laporan Lowongan"],
+        ["admin/reports", "flag", "Laporan lowongan"],
+        ["admin/categories", "tag", "Kategori lowongan"],
+        ["account/profile", "users", "Profil saya"],
       ]
-    : [];
-  const links = employer
-    ? [
-        ["employer", "grid", "Ringkasan"],
-        ["employer/jobs", "bag", "Lowongan Saya"],
-        ["employer/applicants", "users", "Pelamar"],
-        ["employer/company", "building", "Profil Perusahaan"],
-        ...adminLinks,
-        ["account/profile", "file", "Profil Saya"],
-      ]
-    : [
-        ["account", "grid", "Lamaran Saya"],
-        ["account/saved", "bookmark", "Tersimpan"],
-        ["account/documents", "file", "Dokumen CV"],
-        ...adminLinks,
-        ["account/profile", "users", "Profil Saya"],
-      ];
+    : employer
+      ? [
+          ["employer", "grid", "Ringkasan"],
+          ["employer/jobs", "bag", "Lowongan saya"],
+          ["employer/applicants", "users", "Pelamar"],
+          ["employer/company", "building", "Profil perusahaan"],
+          ["account/profile", "file", "Profil saya"],
+        ]
+      : [
+          ["account", "grid", "Lamaran saya"],
+          ["account/saved", "bookmark", "Tersimpan"],
+          ["account/documents", "file", "Dokumen CV"],
+          ["account/profile", "users", "Profil saya"],
+        ];
   return (
     '<div class="workspace"><aside class="sidebar" aria-label="Menu dashboard"><p class="sidebar-label">' +
     (isAdmin ? "Menu admin" : employer ? "Menu perekrut" : "Menu pelamar") +
@@ -58,7 +57,7 @@ function applicationsTable(items, employer) {
         : "Temukan pekerjaan yang cocok dan kirim lamaran pertama Anda.",
       link(
         employer ? "#/employer/jobs" : "#/jobs",
-        employer ? "Kelola Lowongan" : "Cari Lowongan",
+        employer ? "Kelola lowongan" : "Cari lowongan",
       ),
     );
   return (
@@ -88,7 +87,7 @@ function applicationsTable(items, employer) {
           esc(dateTime(a.updated_at || a.created_at)) +
           '</small></td><td><button class="btn secondary small" data-action="application-detail" data-id="' +
           esc(a.id) +
-          '">Lihat Detail</button></td></tr>',
+          '">Lihat detail</button></td></tr>',
       )
       .join("") +
     "</tbody></table></div>"

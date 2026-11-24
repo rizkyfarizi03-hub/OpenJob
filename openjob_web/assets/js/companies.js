@@ -98,6 +98,8 @@ async function companies(id, params = new URLSearchParams()) {
         : empty(
             "Belum ada lowongan aktif",
             "Perusahaan ini belum membuka posisi baru.",
+            "",
+            "bag",
           )) +
       "</div>" +
       pagination +
@@ -122,7 +124,7 @@ async function companies(id, params = new URLSearchParams()) {
     icon("pin") +
     '<input name="location" aria-label="Kota atau lokasi" placeholder="Kota atau lokasi" value="' +
     esc(params.get("location") || "") +
-    '"></label><button class="btn" type="submit">Cari Perusahaan</button></form>';
+    '"></label><button class="btn" type="submit">Cari perusahaan</button></form>';
   const pagination =
     p.pages > 1
       ? '<div class="pagination"><button class="btn secondary small" data-action="company-page" data-page="' +
@@ -180,6 +182,7 @@ async function companies(id, params = new URLSearchParams()) {
           "Perusahaan tidak ditemukan",
           "Coba kata kunci lain atau periksa kembali filter pencarian.",
           link("#/companies", "Semua perusahaan", "btn secondary"),
+          "building",
         )) +
     "</div>" +
     pagination +

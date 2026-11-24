@@ -5,14 +5,14 @@ async function adminCategories() {
   state.categories = d.categories;
   return workspace(
     heading(
-      "Kelola Kategori",
+      "Kelola kategori",
       "Atur kategori bidang pekerjaan untuk lowongan.",
     ) +
       '<div class="section-head"><h2>Daftar Kategori (' +
       d.categories.length +
       ')</h2><button class="btn" data-action="category-form">' +
       icon("plus") +
-      'Tambah Kategori</button></div><div class="table-wrap"><table><thead><tr><th>Nama Kategori</th><th>ID</th><th>Aksi</th></tr></thead><tbody>' +
+      'Tambah Kategori</button></div><div class="table-wrap"><table><thead><tr><th>Nama kategori</th><th>ID</th><th>Aksi</th></tr></thead><tbody>' +
       (d.categories.length
         ? d.categories
             .map(
@@ -42,7 +42,7 @@ async function adminReports() {
   const reasonText = Object.fromEntries(REPORT_REASONS);
   return workspace(
     heading(
-      "Laporan Lowongan",
+      "Laporan lowongan",
       "Lowongan yang dilaporkan pengguna. Buka lowongannya untuk menilai, lalu turunkan bila terbukti menipu. Lowongan yang diturunkan ditutup dan tidak bisa dibuka kembali oleh perekrut.",
     ) +
       (d.reports.length
@@ -80,7 +80,9 @@ async function adminReports() {
           "</tbody></table></div>"
         : empty(
             "Belum ada laporan",
-            "Laporan dari pengguna akan muncul di sini.",
+            "Saat pengguna melaporkan lowongan, laporannya muncul di sini untuk Anda tinjau. Lowongan berlabel Bahaya sudah otomatis tidak bisa dilamar.",
+            "",
+            "flag",
           )),
     "admin/reports",
     true,

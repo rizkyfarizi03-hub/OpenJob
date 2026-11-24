@@ -43,7 +43,9 @@ function auth(register, p) {
       "Password",
       "password",
       "",
-      'required minlength="8" maxlength="72" autocomplete="' +
+      // Saat masuk, password pendek cukup dijawab "Email atau password salah" oleh server.
+      (register ? 'required minlength="8"' : "required") +
+        ' maxlength="72" autocomplete="' +
         (register ? "new-password" : "current-password") +
         '"',
     ) +
@@ -52,7 +54,7 @@ function auth(register, p) {
       : "") +
     formError +
     '<button class="btn full" type="submit">' +
-    (register ? "Buat Akun" : "Masuk") +
+    (register ? "Buat akun" : "Masuk") +
     "</button></form>" +
     (!register
       ? "<p>" +
@@ -90,6 +92,7 @@ function passwordRecovery(reset) {
         "Tautan reset belum tersedia",
         "Buka tautan dari email Anda, atau minta tautan baru.",
         link("#/forgot-password", "Minta tautan baru"),
+        "clock",
       ) +
       "</div>"
     );
@@ -127,7 +130,7 @@ function passwordRecovery(reset) {
         )) +
     formError +
     '<button class="btn full">' +
-    (reset ? "Simpan Password Baru" : "Kirim Tautan Reset") +
+    (reset ? "Simpan password baru" : "Kirim tautan reset") +
     "</button></form><p>" +
     link("#/login", "Kembali ke login", "text-link") +
     "</p></section></div>"
@@ -139,7 +142,7 @@ function verificationPage() {
     content =
       '<p>Konfirmasikan bahwa alamat email pada tautan ini milik Anda.</p><form data-form="verify-email">' +
       formError +
-      '<button class="btn full">Verifikasi Email Saya</button></form>';
+      '<button class="btn full">Verifikasi email saya</button></form>';
   else if (!state.user)
     content =
       "<p>Masuk ke akun Anda untuk meminta tautan verifikasi baru.</p>" +
@@ -157,11 +160,11 @@ function verificationPage() {
       esc(state.user.email) +
       '</strong>. Tautan berlaku 24 jam.</p><form data-form="send-verification">' +
       formError +
-      '<button class="btn full">Kirim Ulang Email Verifikasi</button><div class="verification-result" role="status"></div></form><p>' +
+      '<button class="btn full">Kirim ulang email verifikasi</button><div class="verification-result" role="status"></div></form><p>' +
       link("#/account/profile", "Perbaiki alamat email", "text-link") +
       "</p>";
   return (
-    '<div class="container section"><section class="panel recovery-panel"><h1>Verifikasi Email</h1>' +
+    '<div class="container section"><section class="panel recovery-panel"><h1>Verifikasi email</h1>' +
     content +
     "</section></div>"
   );

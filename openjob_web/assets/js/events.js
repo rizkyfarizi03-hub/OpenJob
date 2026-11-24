@@ -58,6 +58,7 @@ document.addEventListener("submit", async (event) => {
               : "#/login",
             state.user ? "Kembali ke dashboard" : "Masuk ke akun",
           ),
+          "check",
         ) +
         "</div>";
     } else if (type === "forgot-password") {
@@ -100,7 +101,7 @@ document.addEventListener("submit", async (event) => {
           : state.user.role === "user"
             ? "#/account"
             : state.user.role === "admin"
-              ? "#/admin/categories"
+              ? "#/admin/reports"
               : "#/employer";
       toast(
         type === "register"
@@ -223,9 +224,11 @@ document.addEventListener("submit", async (event) => {
       if (location.hash === "#/employer/jobs") await route();
       else location.hash = "#/employer/jobs";
     } else if (type === "apply") {
+      // Centang konfirmasi hanya untuk pelamar; server tidak menerimanya.
+      delete data.checked_official;
       await send("/applications", "POST", { job_id: form.dataset.id, ...data });
       dialog.close();
-      toast("Lamaran terkirim. Semoga langkah berikutnya milik Anda!");
+      toast("Lamaran terkirim. Statusnya bisa dipantau di Lamaran saya.");
       await route();
     } else if (type === "application-status") {
       const result = await send(
@@ -379,7 +382,7 @@ document.addEventListener("click", async (event) => {
             );
             if (!el.classList.contains("icon-btn"))
               el.innerHTML =
-                icon("bookmark") + (now ? "Tersimpan" : "Simpan Lowongan");
+                icon("bookmark") + (now ? "Tersimpan" : "Simpan lowongan");
           }
         });
     } else if (action === "apply") await apply(id);
@@ -507,6 +510,53 @@ document.addEventListener("click", async (event) => {
     button.disabled = false;
   }
 });
+// Pesan validasi formulir dalam bahasa Indonesia, menggantikan pesan bawaan browser.
+function validityMessage(el) {
+  const v = el.validity;
+  if (v.valueMissing)
+    return el.type === "checkbox"
+      ? "Centang kotak ini untuk melanjutkan."
+      : el.type === "radio"
+        ? "Pilih salah satu dulu."
+        : "Bagian ini wajib diisi.";
+  if (v.typeMismatch)
+    return el.type === "email"
+      ? "Masukkan alamat email yang benar, misalnya nama@email.com."
+      : "Masukkan tautan lengkap yang diawali https://.";
+  if (v.tooShort)
+    return (
+      "Minimal " +
+      el.minLength +
+      " karakter. Sekarang " +
+      el.value.length +
+      " karakter."
+    );
+  if (v.tooLong) return "Maksimal " + el.maxLength + " karakter.";
+  if (v.patternMismatch) return el.title || "Formatnya belum sesuai.";
+  if (v.rangeOverflow) return "Tidak boleh melewati bulan ini.";
+  if (v.rangeUnderflow) return "Nilainya terlalu kecil.";
+  return "";
+}
+document.addEventListener(
+  "invalid",
+  (e) => {
+    const el = e.target;
+    el.setCustomValidity("");
+    if (!el.validity.valid) el.setCustomValidity(validityMessage(el));
+  },
+  true,
+);
+// Pesan kustom dihapus begitu isian diubah supaya pengecekan berikutnya dihitung ulang.
+// Pesan error lama dihapus begitu pengguna mulai memperbaiki isian.
+document.addEventListener(
+  "input",
+  (e) => {
+    if (e.target.setCustomValidity) e.target.setCustomValidity("");
+    const error = e.target.form && $(".form-error", e.target.form);
+    if (error) error.textContent = "";
+  },
+  true,
+);
 document.addEventListener("change", (e) => {
   // Logo langsung diunggah begitu berkas dipilih.
   if (e.target.matches?.("[data-form=company-logo] input[type=file]"))

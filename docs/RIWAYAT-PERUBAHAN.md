@@ -238,3 +238,23 @@ Database yang sudah ada perlu `npm run migrate` (migrasi `1794500000000_applican
 - **File digabung.** `dev/demoSeed.cjs` masuk ke `dev/sandbox.cjs`, `middlewares/validate.js` ke `routes/categories.js`, `bookmarkQuery.js` ke `routes/bookmarks.js`, dan `docs/MENJALANKAN-OPENJOB.md` ke `README.md`. `documentCleanup.js` memakai lokasi folder dari `documentStore.js`.
 - **Perbaikan.** Lowongan tersimpan kini membawa label risiko, jadi lowongan Bahaya di halaman Tersimpan tidak lagi menampilkan tombol Lamar.
 - **Dokumentasi.** Panduan email memakai Brevo, jumlah endpoint cache diperbarui menjadi empat, dan teks yang sudah tidak berlaku dibetulkan.
+
+## Perbaikan hasil critique desain — 24 November 2026
+
+Critique pertama memberi skor 24/40 (Acceptable). Perbaikannya:
+
+- **Tampilan HP.** Halaman cari tidak lagi melebar ke samping, kolom kota kembali tampil, dan target sentuh minimal 44px. Menu dasbor yang bisa digeser diberi tanda pudar di tepi kanan.
+- **Detail lowongan.** Hasil pemeriksaan tampil sebelum rincian lowongan. Di HP tombol lamar menempel di bawah layar. Lowongan Bahaya menampilkan panel penjelasan, tanpa ajakan melamar, jumlah pelamar, atau tombol simpan.
+- **Satu bahasa rambu.** Label risiko di semua tempat: Tidak ada tanda bahaya, Perlu diperjelas, dan Bahaya. Label memakai ikon rambu yang sama dengan papan di beranda (Bahaya merah solid) dan awalan "Hasil pemeriksaan" untuk pembaca layar. Arti rambu tampil di atas hasil pencarian, dan papan rambu kini tampil juga di HP.
+- **Saran keamanan.** Tiga poin berukuran 15px, bukan cetak kecil, dan satu pengingat di dialog Kirim lamaran.
+- **Bahasa.** Pilihan filter berbahasa Indonesia, huruf kapital diseragamkan, dan pesan validasi formulir berbahasa Indonesia.
+- **Keadaan khusus.** Lowongan yang sudah tidak ada menampilkan "Lowongan ini sudah tidak tersedia" dengan tautan ke pencarian. Halaman kosong memakai ikon sesuai isinya. Status lamaran yang terkirim tampil di halaman lowongan. Toast muncul di atas layar.
+- **Admin.** Menu admin hanya berisi Laporan lowongan, Kategori lowongan, dan Profil saya, dan admin langsung masuk ke Laporan.
+- **Kontras.** Warna inisial perusahaan dan pil status Ditolak/Ditutup dinaikkan ke minimal 4,5:1.
+- **Lowongan Perlu diperjelas.** Ajakan "jadilah pelamar pertama" disembunyikan, bar lamar di HP diberi rambu "Baca catatan dulu", dan dialog Kirim lamaran mengulang catatannya serta meminta pelamar mencentang bahwa ia sudah mengecek situs atau email resmi perusahaan.
+- **Lowongan Bahaya.** Panel samping memberi tautan "Cari lowongan serupa" dan langkah bila sudah terlanjur dihubungi atau transfer. Pil "Aktif" disembunyikan, dan saran di kotak merah memakai poin netral.
+- **Profil pelamar.** CV ikut dihitung dalam kelengkapan profil, dengan tautan "Unggah CV" bila belum ada.
+- **Lainnya.** Pesan error login hilang begitu isian diperbaiki, dan label tombol simpan di kartu sesuai keadaannya.
+- **Data demo.** Perusahaan fiktif "Kilat Karier (contoh)" dengan satu lowongan Bahaya dan dua Perlu diperjelas. Labelnya tetap dihasilkan aturan pemeriksaan yang sama.
+
+Critique ulang setelah perbaikan putaran pertama memberi skor 27/40; perbaikan putaran kedua menjawab tiga temuan P1 dari critique itu, kecuali antrean lowongan yang ditandai otomatis untuk admin (butuh endpoint baru).

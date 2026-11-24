@@ -4,15 +4,21 @@ async function account(section, params = new URLSearchParams()) {
   if (section === "account/profile") {
     const mine =
       state.user.role === "user" ? await api("/profile/applicant") : null;
-    if (mine) state.experiences = mine.experiences;
+    if (mine) {
+      state.experiences = mine.experiences;
+      // CV wajib untuk melamar, jadi ikut dihitung dalam kelengkapan profil.
+      mine.hasCv = (await api("/documents")).documents.length > 0;
+    }
     return workspace(
       heading(
-        "Profil Saya",
+        "Profil saya",
         state.user.role === "user"
           ? "Profil ini dilihat perekrut di setiap lamaran yang Anda kirim."
-          : "Informasi orang yang mengelola akun ini. Identitas perusahaan diatur di Profil Perusahaan.",
+          : "Informasi orang yang mengelola akun ini. Identitas perusahaan diatur di Profil perusahaan.",
       ) +
-        (mine ? applicantProfileForm(mine.profile, mine.experiences) : "") +
+        (mine
+          ? applicantProfileForm(mine.profile, mine.experiences, mine.hasCv)
+          : "") +
         '<section class="panel"><h2>Data akun</h2><form data-form="profile"><div class="form-grid">' +
         field(
           "name",
@@ -45,7 +51,7 @@ async function account(section, params = new URLSearchParams()) {
         ) +
         '<p class="tiny muted">Kosongkan password jika tidak ingin mengubahnya.</p>' +
         formError +
-        '<button class="btn">Simpan Perubahan</button></form></section>',
+        '<button class="btn">Simpan perubahan</button></form></section>',
       section,
       state.user.role !== "user",
     );
@@ -54,7 +60,7 @@ async function account(section, params = new URLSearchParams()) {
     const d = await api("/bookmarks");
     return workspace(
       heading(
-        "Lowongan Tersimpan",
+        "Lowongan tersimpan",
         "Kembali ke lowongan pilihan saat Anda siap melamar.",
       ) +
         '<div class="job-grid">' +
@@ -63,7 +69,8 @@ async function account(section, params = new URLSearchParams()) {
           : empty(
               "Belum ada lowongan tersimpan",
               "Klik ikon simpan pada lowongan yang menarik perhatian Anda.",
-              link("#/jobs", "Jelajahi Lowongan"),
+              link("#/jobs", "Jelajahi lowongan"),
+              "bookmark",
             )) +
         "</div>",
       section,
@@ -124,7 +131,7 @@ async function account(section, params = new URLSearchParams()) {
   const d = await api("/profile/applications");
   state.applications = d.applications;
   return workspace(
-    heading("Lamaran Saya", "Pantau status dan pembaruan lamaran Anda.") +
+    heading("Lamaran saya", "Pantau status dan pembaruan lamaran Anda.") +
       (d.applications.length
         ? '<div class="stats">'
         : '<div class="stats" hidden>') +
@@ -162,8 +169,9 @@ const EDUCATION_LABELS = [
 const educationLabel = (v) =>
   (EDUCATION_LABELS.find(([k]) => k === v) || [])[1] || "";
 // Lulusan baru tanpa riwayat kerja tidak dianggap kurang lengkap.
-function profileChecklist(p, exps) {
+function profileChecklist(p, exps, hasCv) {
   return [
+    ["CV (PDF)", hasCv],
     ["Judul singkat", !!p.headline],
     ["Tentang saya", !!p.about],
     ["Kota domisili", !!p.city],
@@ -202,8 +210,8 @@ const checks = (name, items, chosen) =>
     )
     .join("") +
   "</div>";
-function applicantProfileForm(p, exps) {
-  const list = profileChecklist(p, exps),
+function applicantProfileForm(p, exps, hasCv) {
+  const list = profileChecklist(p, exps, hasCv),
     done = list.filter(([, ok]) => ok).length,
     percent = Math.round((done / list.length) * 100),
     missing = list.filter(([, ok]) => !ok).map(([t]) => t);
@@ -220,7 +228,12 @@ function applicantProfileForm(p, exps) {
     percent +
     '%</progress><p class="muted tiny">' +
     (missing.length
-      ? "Masih kosong: " + esc(missing.join(", ")) + "."
+      ? "Masih kosong: " +
+        esc(missing.join(", ")) +
+        "." +
+        (hasCv
+          ? ""
+          : " " + link("#/account/documents", "Unggah CV", "text-link"))
       : "Semua bagian sudah terisi. Perbarui bila ada pengalaman baru.") +
     "</p></section>" +
     '<form data-form="applicant-profile"><section class="panel"><h2>Tentang Anda</h2>' +

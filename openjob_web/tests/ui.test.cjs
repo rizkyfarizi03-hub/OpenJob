@@ -160,9 +160,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   assert.equal($(".detail-description li"), null);
   ok("job age and new badge");
-  // Label "Tidak ada tanda bahaya" hanya di halaman detail, bukan di kartu.
+  // Kartu memakai label rambu yang sama dengan halaman detail, dengan awalan untuk pembaca layar.
   await go("#/jobs?title=Frontend");
-  assert.equal(cardFor("demo-job-2").querySelector(".tag.safe"), null);
+  assert.equal(
+    cardFor("demo-job-2").querySelector(".tag.safe").textContent,
+    "Hasil pemeriksaan: Tidak ada tanda bahaya",
+  );
+  assert.ok($(".risk-key"));
   await sb.pool.query(
     "UPDATE jobs SET risk_level='tinggi', risk_reasons='[\"Meminta transfer uang.\"]' WHERE id='demo-job-1'",
   );
@@ -172,6 +176,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await go("#/jobs/demo-job-1");
   assert.equal($("[data-action=apply]"), null);
   assert.ok(text("aside").includes("tidak menerima lamaran"));
+  // Tidak ada ajakan melamar, bar lamar, atau jumlah pelamar di lowongan Bahaya.
+  assert.equal($(".apply-bar"), null);
+  assert.equal($(".applicant-count"), null);
   // Lowongan yang diturunkan admin menampilkan alasannya.
   await sb.pool.query(
     "UPDATE jobs SET status='close', moderated_at=NOW(), moderation_note='Meminta biaya.' WHERE id='demo-job-1'",
@@ -387,7 +394,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // Pelamar melaporkan lowongan, dan melihat website serta email resmi perusahaan.
   await go("#/jobs/demo-job-1");
   assert.ok(
-    text(".notice.risk").includes("cocokkan dengan situs dan email resmi"),
+    text(".notice.risk .advice").includes(
+      "Cocokkan lowongan dengan situs dan email resmi",
+    ),
   );
   assert.ok(text(".company-contact").includes("studio-ruang.example"));
   assert.ok(text(".company-contact").includes("Terverifikasi"));
@@ -487,7 +496,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   // Profil Perusahaan: satu perusahaan, dengan penilaian otomatis.
   await go("#/employer/company");
-  assert.equal(text("#main h1"), "Profil Perusahaan");
+  assert.equal(text("#main h1"), "Profil perusahaan");
   assert.equal($$("#main section.panel").length, 1);
   assert.ok(text("#main section.panel").includes("Orbit Labs"));
   assert.ok(text("#main section.panel").includes("Penilaian otomatis"));
@@ -512,8 +521,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   fill("#email", "admin@example.com");
   fill("#password", "DemoOpenJob123!");
   $("[data-form=login]").requestSubmit();
-  await until(() => w.location.hash === "#/admin/categories", "admin login");
-  await go("#/admin/reports");
+  // Admin langsung masuk ke laporan, dan menunya hanya berisi tugas admin.
+  await until(
+    () =>
+      w.location.hash === "#/admin/reports" && $(".sidebar") && !$(".loading"),
+    "admin login",
+  );
+  assert.deepEqual(
+    $$(".sidebar a").map((a) => a.textContent),
+    ["Laporan lowongan", "Kategori lowongan", "Profil saya"],
+  );
   $('[data-action=moderate-job][data-id="demo-job-4"]').click();
   await until(() => $("[data-form=moderate]"), "moderation dialog");
   fill("#moderation_note", "Meminta biaya pelatihan.");

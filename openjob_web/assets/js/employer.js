@@ -50,7 +50,7 @@ async function employer(section, params = new URLSearchParams()) {
   if (section === "employer/company")
     return workspace(
       heading(
-        "Profil Perusahaan",
+        "Profil perusahaan",
         "Identitas perusahaan yang tampil di setiap lowongan Anda: nama, logo, deskripsi, website, dan email resmi.",
       ) +
         (c.companies.length
@@ -63,14 +63,14 @@ async function employer(section, params = new URLSearchParams()) {
                   esc(x.location) +
                   '</p></div><button class="btn secondary small" data-action="company-form" data-id="' +
                   esc(x.id) +
-                  '">Edit Profil</button></div><div class="logo-row">' +
+                  '">Edit profil</button></div><div class="logo-row">' +
                   avatar(x.name, 0, x.id, x.logo_updated_at) +
                   '<form data-form="company-logo" data-id="' +
                   esc(x.id) +
                   '"><label class="btn secondary small" for="logo-' +
                   esc(x.id) +
                   '">' +
-                  (x.logo_updated_at ? "Ganti Logo" : "Unggah Logo") +
+                  (x.logo_updated_at ? "Ganti logo" : "Unggah logo") +
                   '</label><input class="visually-hidden" type="file" id="logo-' +
                   esc(x.id) +
                   '" name="logo" accept="image/png,image/jpeg,image/webp">' +
@@ -79,7 +79,7 @@ async function employer(section, params = new URLSearchParams()) {
                   (x.logo_updated_at
                     ? '<button class="btn danger small" data-action="delete-logo" data-id="' +
                       esc(x.id) +
-                      '">Hapus Logo</button>'
+                      '">Hapus logo</button>'
                     : "") +
                   '<small class="muted">PNG, JPG, atau WebP. Maksimal 512 KB.</small></div><p class="detail-description">' +
                   esc(x.description || "Belum ada deskripsi perusahaan.") +
@@ -101,7 +101,8 @@ async function employer(section, params = new URLSearchParams()) {
               "Satu akun perekrut mengelola satu perusahaan. Buat profilnya sebelum memasang lowongan.",
               '<button class="btn" data-action="company-form">' +
                 icon("plus") +
-                "Buat Profil Perusahaan</button>",
+                "Buat profil perusahaan</button>",
+              "building",
             )),
       section,
       true,
@@ -109,7 +110,7 @@ async function employer(section, params = new URLSearchParams()) {
   if (section === "employer/applicants")
     return workspace(
       heading(
-        "Pelamar Masuk",
+        "Pelamar masuk",
         "Tinjau CV dan kelola proses seleksi kandidat.",
       ) +
         '<div class="applicant-filters">' +
@@ -146,6 +147,8 @@ async function employer(section, params = new URLSearchParams()) {
           : empty(
               "Tidak ada lamaran di halaman ini",
               "Ubah filter atau kembali ke halaman sebelumnya.",
+              "",
+              "users",
             )) +
         "</div>" +
         applicantPagination(a.pagination),
@@ -193,7 +196,7 @@ async function employer(section, params = new URLSearchParams()) {
   const guide = onboarding(c, j);
   return workspace(
     heading(
-      section === "employer" ? "Ringkasan Rekrutmen" : "Lowongan saya",
+      section === "employer" ? "Ringkasan rekrutmen" : "Lowongan saya",
       section === "employer"
         ? "Semua aktivitas rekrutmen Anda, dalam satu tempat."
         : "Kelola posisi yang sedang dibuka untuk tim Anda.",
@@ -211,10 +214,10 @@ async function employer(section, params = new URLSearchParams()) {
         : "") +
       (j.jobs.length
         ? '<div class="section-head"><h2>' +
-          (section === "employer" ? "Lowongan Anda" : "Daftar lowongan") +
+          (section === "employer" ? "Lowongan saya" : "Daftar lowongan") +
           '</h2><button class="btn" data-action="job-form">' +
           icon("plus") +
-          "Pasang Lowongan</button></div>" +
+          "Pasang lowongan</button></div>" +
           riskLegend +
           table
         : guide
@@ -224,7 +227,8 @@ async function employer(section, params = new URLSearchParams()) {
               "Pasang lowongan pertama Anda.",
               '<button class="btn" data-action="job-form">' +
                 icon("plus") +
-                "Pasang Lowongan</button>",
+                "Pasang lowongan</button>",
+              "bag",
             )),
     section,
     true,
@@ -251,13 +255,13 @@ function onboarding(c, j) {
       c.companies.length > 0,
       "Buat profil perusahaan",
       "Lowongan dipasang atas nama perusahaan Anda.",
-      '<button class="btn secondary small" data-action="company-form">Buat Profil</button>',
+      '<button class="btn secondary small" data-action="company-form">Buat profil</button>',
     ],
     [
       j.jobs.length > 0,
       "Pasang lowongan pertama",
       "Lowongan tampil di pencarian setelah diterbitkan.",
-      '<button class="btn secondary small" data-action="job-form">Pasang Lowongan</button>',
+      '<button class="btn secondary small" data-action="job-form">Pasang lowongan</button>',
     ],
   ];
   if (steps.every(([done]) => done)) return "";

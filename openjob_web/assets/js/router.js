@@ -29,9 +29,10 @@ async function route() {
       if (state.user.role !== "admin")
         html = workspace(
           empty(
-            "Akses Dibatasi",
+            "Akses dibatasi",
             "Halaman ini hanya dapat diakses oleh administrator.",
             link("#/account", "Kembali ke dashboard"),
+            "shield",
           ),
           "account",
         );
@@ -46,6 +47,7 @@ async function route() {
           "Area khusus perekrut",
           "Akun Anda adalah akun pencari kerja.",
           link("#/account", "Kembali ke dashboard"),
+          "shield",
         ),
         "account",
       );
@@ -55,7 +57,7 @@ async function route() {
       parts[1] !== "profile"
     ) {
       location.hash =
-        state.user.role === "admin" ? "#/admin/categories" : "#/employer";
+        state.user.role === "admin" ? "#/admin/reports" : "#/employer";
       return;
     } else if (!parts.length) html = await home();
     else if (parts[0] === "jobs")
@@ -74,7 +76,8 @@ async function route() {
       html = empty(
         "Halaman tidak ditemukan",
         "Kembali ke beranda untuk melanjutkan.",
-        link("#/", "Ke Beranda"),
+        link("#/", "Ke beranda"),
+        "search",
       );
     if (mine !== version) return;
     main.innerHTML = html;
@@ -93,11 +96,25 @@ async function route() {
     if (mine === version)
       main.innerHTML =
         '<div class="container section">' +
-        empty(
-          "Halaman belum dapat dimuat",
-          e.message,
-          '<button class="btn" data-action="retry">Coba Lagi</button>',
-        ) +
+        // Data yang memang tidak ada tidak perlu dicoba ulang.
+        (e.status === 404
+          ? empty(
+              parts[0] === "jobs"
+                ? "Lowongan ini sudah tidak tersedia"
+                : "Halaman tidak ditemukan",
+              parts[0] === "jobs"
+                ? "Mungkin lowongannya sudah dihapus perekrut atau tautannya salah. Cari lowongan lain yang masih aktif."
+                : "Tautannya mungkin salah atau isinya sudah dihapus.",
+              link("#/jobs", "Cari lowongan") +
+                link("#/", "Ke beranda", "btn secondary"),
+              "search",
+            )
+          : empty(
+              "Halaman belum dapat dimuat",
+              e.message,
+              '<button class="btn" data-action="retry">Coba lagi</button>',
+              "clock",
+            )) +
         "</div>";
   }
 }

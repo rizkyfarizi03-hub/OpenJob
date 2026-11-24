@@ -36,7 +36,7 @@ function reportForm(id) {
         'maxlength="1000" placeholder="Contoh: saya diminta transfer biaya seragam lewat WhatsApp."',
       ) +
       formError +
-      '<button class="btn full">Kirim Laporan</button></form>',
+      '<button class="btn full">Kirim laporan</button></form>',
   );
 }
 // Admin menurunkan lowongan; alasannya ditampilkan di halaman lowongan.
@@ -53,19 +53,19 @@ function moderateForm(id) {
         'maxlength="500" placeholder="Contoh: meminta biaya pelatihan dari pelamar."',
       ) +
       formError +
-      '<button class="btn danger full">Turunkan Lowongan</button></form>',
+      '<button class="btn danger full">Turunkan lowongan</button></form>',
   );
 }
 function categoryForm(id, name = "") {
   showDialog(
-    id ? "Edit Kategori" : "Tambah Kategori Baru",
+    id ? "Edit kategori" : "Tambah kategori baru",
     '<form data-form="category" data-id="' +
       esc(id || "") +
       '">' +
       field("name", "Nama kategori", "text", name, 'required maxlength="100"') +
       formError +
       '<button class="btn full">' +
-      (id ? "Simpan Perubahan" : "Buat Kategori") +
+      (id ? "Simpan perubahan" : "Buat kategori") +
       "</button></form>",
   );
 }
@@ -118,7 +118,7 @@ function companyForm(id, thenJob = false) {
       '<p class="tiny muted">Website dan email resmi ditampilkan ke pelamar agar mereka bisa mencocokkan lowongan Anda.</p>' +
       formError +
       '<button class="btn full">' +
-      (thenJob ? "Simpan dan Lanjut ke Lowongan" : "Simpan Perusahaan") +
+      (thenJob ? "Simpan dan Lanjut ke Lowongan" : "Simpan perusahaan") +
       "</button></form>",
   );
 }
@@ -189,6 +189,7 @@ async function jobPage(id) {
         "Lowongan tidak ditemukan",
         "Lowongan ini tidak ada atau bukan milik Anda.",
         back,
+        "search",
       ),
       "employer/jobs",
       true,
@@ -198,7 +199,8 @@ async function jobPage(id) {
       empty(
         "Buat profil perusahaan dulu",
         "Lowongan dipasang atas nama perusahaan Anda.",
-        '<button class="btn" data-action="job-form">Buat Profil Perusahaan</button>',
+        '<button class="btn" data-action="job-form">Buat profil perusahaan</button>',
+        "building",
       ),
       "employer/jobs",
       true,
@@ -298,7 +300,7 @@ function jobForm(id, j) {
     '<div class="form-actions">' +
     link("#/employer/jobs", "Batal", "btn secondary") +
     '<button class="btn">' +
-    (id ? "Simpan Perubahan" : "Publikasikan Lowongan") +
+    (id ? "Simpan perubahan" : "Publikasikan lowongan") +
     "</button></div></form>"
   );
 }
@@ -324,15 +326,32 @@ async function apply(id) {
       "Siapkan CV Anda",
       empty(
         "Satu langkah sebelum melamar",
-        "Unggah CV dalam format PDF terlebih dahulu, lalu kembali ke lowongan ini.",
+        "Unggah CV dalam format PDF. Setelah terunggah, tautan kembali ke lowongan ini muncul di halaman Dokumen CV.",
         link("#/account/documents?job=" + encodeURIComponent(id), "Unggah CV"),
+        "file",
       ),
     );
     return;
   }
+  // Lowongan Perlu diperjelas: catatannya diulang dan pelamar menyatakan sudah mengecek.
+  const job = await api("/jobs/" + encodeURIComponent(id)).catch(() => null);
+  const caution = job?.risk_level === "sedang";
+  const reasons =
+    caution && Array.isArray(job.risk_reasons) ? job.risk_reasons : [];
   showDialog(
     "Kirim lamaran",
-    '<p class="muted tiny">Pilih CV yang paling sesuai untuk posisi ini. Dokumen yang dikirim akan disimpan sebagai riwayat lamaran.</p><form data-form="apply" data-id="' +
+    (caution
+      ? '<div class="apply-caution">' +
+        sign("warn") +
+        "<div><strong>Lowongan ini perlu diperjelas</strong>" +
+        (reasons.length
+          ? "<ul>" +
+            reasons.map((r) => "<li>" + esc(r) + "</li>").join("") +
+            "</ul>"
+          : "") +
+        "</div></div>"
+      : "") +
+      '<p class="muted tiny">Pilih CV yang paling sesuai untuk posisi ini. Dokumen yang dikirim akan disimpan sebagai riwayat lamaran.</p><form data-form="apply" data-id="' +
       esc(id) +
       '">' +
       select(
@@ -347,8 +366,17 @@ async function apply(id) {
         "",
         'maxlength="5000"',
       ) +
+      // Satu pengingat keamanan tepat sebelum lamaran dikirim.
+      '<p class="apply-reminder">' +
+      icon("shield") +
+      "Perusahaan yang sah tidak meminta biaya. Jangan transfer uang setelah melamar.</p>" +
+      (caution
+        ? '<label class="check confirm-check"><input type="checkbox" name="checked_official" required>Saya sudah mengecek situs atau email resmi perusahaan ini.</label>'
+        : "") +
       formError +
-      '<button class="btn full">Kirim Lamaran</button></form>',
+      '<button class="btn full">' +
+      (caution ? "Tetap kirim lamaran" : "Kirim lamaran") +
+      "</button></form>",
   );
 }
 const timeline = (history) =>
@@ -420,11 +448,11 @@ async function applicationDetail(id) {
             a.status === "pending" ? "reviewing" : a.status,
           ) +
           formError +
-          '<button class="btn full">Perbarui Status</button></form>'
+          '<button class="btn full">Perbarui status</button></form>'
         : !recruiter && active
           ? '<div class="divider"></div><button class="btn danger" data-action="withdraw" data-id="' +
             esc(id) +
-            '">Tarik Lamaran</button>'
+            '">Tarik lamaran</button>'
           : ""),
   );
 }

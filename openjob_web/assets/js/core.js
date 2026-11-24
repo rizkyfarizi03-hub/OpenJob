@@ -41,24 +41,36 @@ const icons = {
   eyeOff:
     '<path d="m3 3 18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.5 6.6C3.7 8.5 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
+// Rambu hasil pemeriksaan: lingkaran centang, belah ketupat, dan segi delapan.
+const signShapes = {
+  safe: '<circle cx="10" cy="10" r="9"/><path d="m6 10.4 2.7 2.6L14 7.6"/>',
+  warn: '<path d="M10 1 19 10 10 19 1 10Z"/><path d="M10 6v5"/><circle cx="10" cy="14" r="1.1"/>',
+  risk: '<path d="M6.3 1h7.4L19 6.3v7.4L13.7 19H6.3L1 13.7V6.3Z"/><path d="M10 5.5v5.5"/><circle cx="10" cy="14" r="1.1"/>',
+};
+const sign = (kind) =>
+  '<svg class="sign-glyph ' +
+  kind +
+  '" viewBox="0 0 20 20" aria-hidden="true">' +
+  signShapes[kind] +
+  "</svg>";
 const icon = (n) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true">' +
   (icons[n] || icons.bag) +
   "</svg>";
 const labels = {
-  "full-time": "Full-time",
-  "part-time": "Part-time",
+  "full-time": "Penuh waktu",
+  "part-time": "Paruh waktu",
   contract: "Kontrak",
   internship: "Magang",
-  freelance: "Freelance",
-  remote: "Remote",
+  freelance: "Lepas (freelance)",
+  remote: "Kerja dari rumah",
   hybrid: "Hybrid",
-  "on-site": "On-site",
-  entry: "Fresh graduate",
+  "on-site": "Di kantor",
+  entry: "Lulusan baru",
   junior: "Junior",
   mid: "Menengah",
   senior: "Senior",
-  lead: "Lead",
+  lead: "Ketua tim",
   pending: "Terkirim",
   reviewing: "Ditinjau",
   interview: "Wawancara",
@@ -184,7 +196,10 @@ async function api(path, options = {}, retry = true) {
   const result = await r
     .json()
     .catch(() => ({ message: "Respons server tidak valid" }));
-  if (!r.ok) throw Error(result.message || "Permintaan tidak berhasil");
+  if (!r.ok)
+    throw Object.assign(Error(result.message || "Permintaan tidak berhasil"), {
+      status: r.status,
+    });
   return result.data ?? result;
 }
 const send = (p, m, b) => api(p, { method: m, body: JSON.stringify(b) });
@@ -197,9 +212,10 @@ function toast(t) {
 }
 const link = (href, text, cls = "btn") =>
   '<a class="' + cls + '" href="' + esc(href) + '">' + text + "</a>";
-const empty = (t, m, a = "") =>
+// Halaman kosong: ikon mengikuti isinya (lowongan, lamaran, dokumen, laporan, dan lainnya).
+const empty = (t, m, a = "", ic = "bag") =>
   '<div class="empty">' +
-  icon("bag") +
+  icon(ic) +
   "<h3>" +
   esc(t) +
   "</h3><p>" +
@@ -301,7 +317,7 @@ function renderHeader() {
           state.user.role === "user"
             ? "#/account"
             : state.user.role === "admin"
-              ? "#/admin/categories"
+              ? "#/admin/reports"
               : "#/employer",
           "Dashboard",
           "btn secondary",

@@ -406,11 +406,6 @@ header {
   background: white;
   border-radius: var(--radius);
   padding: 14px 16px;
-  width: fit-content;
-  max-width: 100%;
-}
-.sign:nth-child(2) {
-  margin-left: 24px;
 }
 .sign strong {
   display: block;
@@ -421,42 +416,9 @@ header {
   font-size: 13px;
   color: var(--muted);
 }
-.sign > svg,
-.sign-icon {
+.sign .sign-glyph {
   width: 30px;
   height: 30px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font-weight: 900;
-  font-size: 17px;
-  color: white;
-}
-.sign.safe > svg {
-  background: #1e7d45;
-  padding: 6px;
-  stroke-width: 3;
-}
-.sign.warn .sign-icon {
-  background: var(--sand);
-  color: var(--ink);
-  border-radius: 0;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-.sign.risk .sign-icon {
-  background: var(--red);
-  clip-path: polygon(
-    30% 0,
-    70% 0,
-    100% 30%,
-    100% 70%,
-    70% 100%,
-    30% 100%,
-    0 70%,
-    0 30%
-  );
-  border-radius: 0;
 }
 .hero-fields {
   max-width: 1200px;
@@ -562,11 +524,11 @@ header {
 }
 .tone-1 {
   background: #f5eedc;
-  color: #9c762b;
+  color: #74561a;
 }
 .tone-2 {
   background: #f0eafa;
-  color: #8361ab;
+  color: #64438f;
 }
 .tone-3 {
   background: #ddf0ea;
@@ -574,7 +536,7 @@ header {
 }
 .tone-4 {
   background: #fbe9e4;
-  color: #ac7056;
+  color: #8a4b33;
 }
 .company-meta {
   flex: 1;
@@ -654,33 +616,75 @@ header {
   font-weight: 700;
   white-space: nowrap;
 }
-.tag.checked {
-  background: #e3f4e8;
-  color: #1e6b3a;
-}
-.tag.checked svg {
-  width: 15px;
-  height: 15px;
-  padding: 2px;
-  border-radius: 50%;
-  background: #1e7d45;
-  color: white;
-  stroke-width: 3.4;
-}
 .tag.green {
   background: #ddf0ea;
   color: #0f5c4e;
 }
+/* Rambu: bentuk dan warna sama di papan beranda, label, dan peringatan detail. */
+.sign-glyph {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sign-glyph > :first-child {
+  stroke: none;
+}
+.sign-glyph.safe > :first-child {
+  fill: #1e7d45;
+}
+.sign-glyph.safe path {
+  fill: none;
+  stroke: white;
+  stroke-width: 2.4;
+}
+.sign-glyph.warn > :first-child {
+  fill: var(--sand);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.sign-glyph.warn path + path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+.sign-glyph.warn circle {
+  fill: var(--ink);
+}
+.sign-glyph.risk > :first-child {
+  fill: var(--red);
+}
+.sign-glyph.risk path + path {
+  fill: none;
+  stroke: white;
+  stroke-width: 2.2;
+}
+.sign-glyph.risk circle {
+  fill: white;
+}
+.tag.sign-tag {
+  padding-left: 6px;
+}
 .tag.risk {
-  background: #fbe9e4;
-  color: #9c3b22;
+  background: var(--red);
+  color: white;
+}
+.tag.risk .sign-glyph.risk > :first-child {
+  fill: white;
+}
+.tag.risk .sign-glyph.risk path + path {
+  stroke: var(--red);
+}
+.tag.risk .sign-glyph.risk circle {
+  fill: var(--red);
 }
 .tag.warn {
-  background: #fff3d6;
-  color: #7a5a0c;
+  background: #fdf1c8;
+  color: #5c4a0e;
 }
 .tag.safe {
-  background: #ddf0ea;
+  background: #e3f4e8;
   color: #1e6b3a;
 }
 .report-link {
@@ -771,15 +775,26 @@ header {
 /* Peringatan lowongan mencurigakan di halaman detail. */
 .notice.risk {
   margin: 18px 0 0;
+  padding: 18px 20px;
+}
+.risk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.risk-head .sign-glyph,
+.risk-head > svg {
+  width: 26px;
+  height: 26px;
+}
+.risk-head strong {
+  font-size: 16px;
+  line-height: 1.4;
 }
 .notice.risk.tinggi {
   background: #fbe9e4;
-  border-color: #efc2b5;
-  border-left: 5px solid #a33a22;
+  border-color: #e5a593;
   color: #7a2d18;
-}
-.notice.risk.tinggi strong {
-  font-size: 16px;
 }
 .notice.risk.rendah {
   background: #f5faf8;
@@ -788,9 +803,8 @@ header {
 }
 .notice.risk.sedang {
   background: #fff7e3;
-  border-color: #efdcaa;
-  border-left: 5px solid #b8860b;
-  color: #6a5210;
+  border-color: #e6cc85;
+  color: #5c4a0e;
 }
 /* Lowongan yang diturunkan admin. */
 .notice.moderated {
@@ -802,13 +816,37 @@ header {
   display: block;
   margin-top: 4px;
 }
-.notice.risk ul {
-  margin: 6px 0 8px;
-  padding-left: 20px;
+.notice.risk .risk-reasons {
+  margin: 10px 0 0;
+  padding-left: 22px;
+  font-weight: 600;
 }
-.notice.risk small {
-  display: block;
-  opacity: 0.85;
+/* Saran keamanan: poin yang bisa dicek, bukan cetak kecil. */
+.advice {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.advice li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.advice svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  stroke-width: 2.6;
+}
+.risk-source {
+  margin: 12px 0 0;
+  font-size: 13px;
 }
 /* "Baru" netral supaya tidak terbaca sebagai peringatan seperti rambu Sedang. */
 .tag.new {
@@ -1422,7 +1460,7 @@ td small {
 .status.rejected,
 .status.close {
   background: #f8eae6;
-  color: #a86a55;
+  color: #8a4b33;
 }
 .notice {
   background: #f5faf8;
@@ -1495,11 +1533,12 @@ td small {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Toast muncul di atas layar supaya tidak menumpuk dengan footer atau bar lamar di HP. */
 #toast {
   position: fixed;
-  bottom: 25px;
+  top: 20px;
   left: 50%;
-  transform: translate(-50%, 20px);
+  transform: translate(-50%, -16px);
   max-width: 90vw;
   background: var(--dark);
   color: white;
@@ -1643,7 +1682,22 @@ dialog::backdrop {
   .hero h1 {
     font-size: 34px;
   }
+  /* Di HP papan rambu tetap tampil, versi ringkas tanpa lengkungan. */
   .sign-board {
+    margin-top: 26px;
+    padding: 18px;
+    gap: 10px;
+    border-radius: 24px;
+  }
+  .sign {
+    padding: 10px 12px;
+  }
+  .sign .sign-glyph {
+    width: 26px;
+    height: 26px;
+  }
+  /* Delapan bidang teratas cukup; sisanya ada di filter pencarian. */
+  .field-chips .chip:nth-child(n + 9) {
     display: none;
   }
   .hero-fields {
@@ -1668,6 +1722,7 @@ dialog::backdrop {
     flex-basis: calc(100% - 60px);
   }
   .row-side {
+    box-sizing: border-box;
     width: 100%;
     grid-template-columns: 1fr auto;
     justify-items: start;
@@ -1749,7 +1804,7 @@ dialog::backdrop {
     font-size: 13px;
   }
   .listing-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     padding-top: 20px;
   }
@@ -1769,7 +1824,7 @@ dialog::backdrop {
     gap: 0;
   }
   .detail-layout > aside {
-    order: -1;
+    order: 0;
     position: static;
   }
   .detail-layout > aside .panel:not(:first-child) {
@@ -2386,5 +2441,286 @@ fieldset.plain legend {
   .experience-list li {
     flex-direction: column;
     gap: 10px;
+  }
+}
+
+/* Legenda rambu di atas hasil pencarian. */
+.risk-key {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.risk-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Panel samping lowongan Bahaya: penjelasan, bukan ajakan melamar. */
+.blocked-panel {
+  background: #fbe9e4;
+  color: #7a2d18;
+}
+.blocked-panel .sign-glyph {
+  width: 32px;
+  height: 32px;
+}
+.blocked-panel h2 {
+  color: #7a2d18;
+  margin: 12px 0 8px;
+}
+.blocked-panel p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.blocked-panel .stack {
+  margin-top: 14px;
+}
+.notice.applied {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #e3f4e8;
+  border-color: #b9dcc4;
+  color: #1e6b3a;
+  margin-bottom: 0;
+}
+.notice.applied > svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  stroke-width: 2.6;
+}
+.notice.applied strong,
+.notice.applied small {
+  display: block;
+}
+.notice.applied small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.apply-reminder {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-50);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.apply-reminder .sign-glyph {
+  width: 20px;
+  height: 20px;
+}
+/* Bar lamar menempel di bawah layar, hanya di HP. */
+.apply-bar {
+  display: none;
+}
+/* Footer tetap di bawah walaupun isi halaman pendek. */
+#main {
+  min-height: calc(100vh - 220px);
+}
+@media (max-width: 760px) {
+  .apply-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: white;
+    box-shadow: 0 -6px 20px #0f3d3514;
+  }
+  .apply-bar div {
+    flex: 1;
+    min-width: 0;
+  }
+  .apply-bar strong,
+  .apply-bar small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .apply-bar strong {
+    font-size: 14px;
+  }
+  .apply-bar small {
+    font-size: 13px;
+    color: var(--green);
+    font-weight: 700;
+  }
+  .apply-bar .btn {
+    min-height: 46px;
+  }
+  body:has(.apply-bar) {
+    padding-bottom: 76px;
+  }
+  /* Kolom cari di HP: kata kunci dan kota bertumpuk, tombol selebar kolom. */
+  .searchbar {
+    flex-wrap: wrap;
+    border-radius: 22px;
+  }
+  .search-field,
+  .search-field.city {
+    display: flex;
+    flex: 1 1 100%;
+  }
+  .search-field + .search-field {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .searchbar .btn {
+    flex: 1 1 100%;
+  }
+  .results-head {
+    display: grid;
+    gap: 10px;
+  }
+  .sort {
+    justify-self: start;
+  }
+  .row-main,
+  .row-side {
+    min-width: 0;
+  }
+  /* Target sentuh minimal 44px. */
+  .icon-btn,
+  .card-top .icon-btn,
+  .password-toggle {
+    width: 44px;
+    height: 44px;
+  }
+  .btn.small,
+  .chip,
+  .page-num {
+    min-height: 44px;
+  }
+  .page-num {
+    min-width: 44px;
+  }
+  .pagination {
+    flex-wrap: wrap;
+    gap: 8px 6px;
+  }
+  /* Menu dasbor yang bisa digeser diberi tanda pudar di tepi kanan. */
+  .sidebar {
+    scroll-snap-type: x proximity;
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    padding-right: 48px;
+  }
+  .sidebar a {
+    scroll-snap-align: start;
+    min-height: 44px;
+  }
+}
+.more-fields {
+  display: none;
+}
+@media (max-width: 760px) {
+  .more-fields {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+.empty .btn + .btn {
+  margin-left: 10px;
+}
+/* Hindari satu kata sendirian di baris terakhir paragraf. */
+p,
+li {
+  text-wrap: pretty;
+}
+/* Di kotak Bahaya, saran memakai poin netral; centang hijau terbaca seperti "aman". */
+.notice.risk.tinggi .advice svg {
+  display: none;
+}
+.notice.risk.tinggi .advice li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.already-contacted {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #efc2b5;
+}
+.already-contacted h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #7a2d18;
+}
+.already-contacted ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.blocked-panel .btn {
+  margin-top: 16px;
+}
+.apply-caution {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff7e3;
+  border: 1px solid #e6cc85;
+  color: #5c4a0e;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.apply-caution .sign-glyph {
+  width: 22px;
+  height: 22px;
+}
+.apply-caution ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.apply-reminder > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--green);
+}
+.confirm-check {
+  margin: 0 0 16px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+.apply-bar .warn-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #5c4a0e;
+}
+@media (max-width: 760px) {
+  /* Di HP toast muncul di bawah, di atas bar lamar bila ada, supaya tidak menutupi header. */
+  #toast {
+    top: auto;
+    bottom: 20px;
+    transform: translate(-50%, 16px);
+  }
+  body:has(.apply-bar) #toast {
+    bottom: 96px;
   }
 }
