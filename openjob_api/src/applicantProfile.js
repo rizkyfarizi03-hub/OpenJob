@@ -233,6 +233,7 @@ async function summaryFor(db, userId) {
 }
 
 module.exports = {
+  EXPERIENCE,
   MAX_EXPERIENCES,
   OPEN_TO_WORK_DAYS,
   missingForOpenToWork,

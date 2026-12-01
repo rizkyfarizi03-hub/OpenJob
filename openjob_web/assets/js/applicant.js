@@ -57,6 +57,33 @@ async function account(section, params = new URLSearchParams()) {
       state.user.role !== "user",
     );
   }
+  if (section === "account/recommended") {
+    const d = await api("/jobs/recommended");
+    return workspace(
+      heading(
+        "Rekomendasi untuk Anda",
+        "Dipilih dari keahlian, level, lokasi, dan preferensi di profil Anda. Lowongan berlabel Bahaya atau Perlu diperjelas tidak pernah direkomendasikan.",
+      ) +
+        (d.missing.length
+          ? empty(
+              "Tambahkan keahlian dulu",
+              "Rekomendasi dicari dari keahlian yang disebut di lowongan. Isi keahlian Anda di profil, lalu kembali ke sini.",
+              link("#/account/profile", "Lengkapi profil", "btn"),
+              "users",
+            )
+          : d.jobs.length
+            ? '<div class="job-list">' +
+              d.jobs.map((j, i) => card(j, i, "row")).join("") +
+              "</div>"
+            : empty(
+                "Belum ada lowongan yang cocok",
+                "Belum ada lowongan tanpa tanda bahaya yang menyebut keahlian Anda. Coba tambah keahlian di profil, atau cari lowongan sendiri.",
+                link("#/jobs", "Cari lowongan", "btn"),
+                "search",
+              )),
+      section,
+    );
+  }
   if (section === "account/saved") {
     const d = await api("/bookmarks");
     return workspace(

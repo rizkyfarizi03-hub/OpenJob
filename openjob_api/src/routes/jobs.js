@@ -6,6 +6,8 @@ const verify = require("../middlewares/verifyToken");
 const { identity, roles, verified } = require("../middlewares/access");
 const scope = require("../cacheScope");
 const jobRisk = require("../ai/periksaLowongan");
+const { readProfile } = require("../applicantProfile");
+const { scoreJob } = require("../recommend");
 const employer = [verify, identity, roles("employer", "admin")];
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
@@ -264,6 +266,49 @@ router.post(
 );
 router.get("/", list);
 router.get("/company/:companyId", list);
+// Rekomendasi untuk pelamar. Hanya lowongan tayang yang sudah diperiksa tanpa
+// tanda bahaya, dari perusahaan tanpa tanda bahaya, dan belum dilamar.
+// Lowongan Perlu diperjelas tidak direkomendasikan, tapi tetap bisa dicari.
+const RECOMMEND_LIMIT = 10;
+const RECOMMEND_POOL = 500;
+router.get(
+  "/recommended",
+  verify,
+  identity,
+  roles("user"),
+  async (req, res, next) => {
+    try {
+      const profile = await readProfile(pool, req.userId);
+      if (!profile.skills.length)
+        return res.json({
+          status: "success",
+          data: { jobs: [], missing: ["minimal satu keahlian"] },
+        });
+      const { rows } = await pool.query(
+        `SELECT ${fields} ${from}
+         WHERE j.status='open' AND j.moderated_at IS NULL AND j.risk_level='rendah'
+           AND (c.risk_level IS NULL OR c.risk_level='rendah')
+           AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.job_id=j.id AND a.user_id=$1)
+         ORDER BY j.created_at DESC, j.id LIMIT $2`,
+        [req.userId, RECOMMEND_POOL],
+      );
+      // fields sudah mengosongkan gaji yang disembunyikan, jadi skor tidak
+      // pernah melihatnya.
+      const jobs = rows
+        .map((job) => ({ job, match: scoreJob(profile, job) }))
+        .filter((x) => x.match.eligible)
+        .sort((a, b) => b.match.score - a.match.score)
+        .slice(0, RECOMMEND_LIMIT)
+        .map(({ job, match }) => ({
+          ...job,
+          match: { score: match.score, reasons: match.reasons },
+        }));
+      res.json({ status: "success", data: { jobs, missing: [] } });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
 router.get("/:id", async (req, res, next) => {
   try {
     const { rows } = await pool.query(

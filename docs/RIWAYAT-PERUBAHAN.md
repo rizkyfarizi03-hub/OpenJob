@@ -276,3 +276,10 @@ Database yang sudah ada perlu `npm run migrate` (migrasi `1794600000000_job_risk
 - Tombol berbentuk tautan tidak lagi memakai latar abu-abu bawaan browser.
 
 Database yang sudah ada perlu `npm run migrate` (migrasi `1794700000000_open_to_work.js`, menambah kolom `open_to_work_until` di tabel `applicant_profiles`).
+
+## Rekomendasi lowongan — 2 Desember 2026
+
+- Menu pelamar baru **Rekomendasi**: maksimal 10 lowongan yang cocok dengan keahlian, level, lokasi, gaji harapan, dan preferensi di profil, dengan tiga alasan terkuat dalam satu kalimat.
+- Skor berbasis aturan (`src/recommend.js`), tanpa AI dan tanpa mengirim profil ke luar. Lowongan berlabel, dari perusahaan berlabel, tutup, diturunkan, atau sudah dilamar tidak direkomendasikan. Lowongan dua tingkat di atas level pelamar juga tidak.
+- Gaji yang disembunyikan perekrut tidak ikut dihitung.
+- Endpoint baru `GET /api/jobs/recommended`, khusus pelamar. Tidak ada migrasi database.

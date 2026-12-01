@@ -115,6 +115,16 @@ Pelamar bisa menyalakan Open to Work dari menu Profil Saya supaya perusahaan bis
 - `PUT /api/profile/open-to-work` dengan `{ "enabled": true | false }` menyalakan atau mematikan, dan menolak dengan pesan kolom yang kurang bila syarat belum lengkap. `GET /api/profile/open-to-work/preview` mengembalikan kartu kandidat persis seperti yang akan dilihat perusahaan.
 - Status Open to Work tidak ikut terkirim di lamaran.
 
+## Rekomendasi lowongan
+
+Pelamar melihat menu **Rekomendasi**: maksimal 10 lowongan yang paling cocok dengan profilnya, masing-masing dengan kalimat alasan, misalnya "Cocok karena keahlian SQL dan Python, level Junior dan lokasi di Jakarta."
+
+- `GET /api/jobs/recommended`, khusus pelamar. Bila profil belum punya keahlian, `jobs` kosong dan `missing` berisi `["minimal satu keahlian"]`.
+- Skor dihitung dengan aturan di `src/recommend.js`, bukan AI, supaya setiap rekomendasi bisa dijelaskan dan data profil tidak dikirim ke layanan luar. Keahlian dicari sebagai kata utuh di judul dan deskripsi (maksimal 4 dihitung), lalu level, lokasi atau remote, gaji, tipe kerja, dan tipe lokasi.
+- Syarat masuk rekomendasi: minimal satu keahlian disebut, dan lowongan tidak dua tingkat atau lebih di atas level pelamar.
+- Tidak pernah direkomendasikan: lowongan berlabel Bahaya atau Perlu diperjelas atau yang belum selesai diperiksa, lowongan dari perusahaan berlabel Bahaya atau Perlu diperjelas, lowongan tutup atau diturunkan admin, dan lowongan yang sudah dilamar. Semua lowongan itu tetap bisa dicari seperti biasa.
+- Gaji yang disembunyikan perekrut tidak pernah dipakai. Kalau dipakai, urutan rekomendasi bisa membocorkan kisarannya.
+
 ## Laporan lowongan
 
 Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Perlu diperjelas. Admin melihat semua laporan di menu Laporan lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan. Dari menu itu admin bisa menurunkan lowongan (`PUT /api/jobs/:id/moderation`): lowongan ditutup, alasannya tampil di halaman lowongan, dan perekrut tidak bisa membukanya kembali sampai admin memulihkannya.

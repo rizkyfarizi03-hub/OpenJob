@@ -1039,6 +1039,26 @@ footer nav a:hover {
 .job-card.row .job-meta {
   margin: 0;
 }
+/* Alasan rekomendasi: satu kalimat di bawah info lowongan. */
+.match-why {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--brand-50);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.match-why svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  stroke: var(--green);
+}
 .row-side {
   display: grid;
   justify-items: end;

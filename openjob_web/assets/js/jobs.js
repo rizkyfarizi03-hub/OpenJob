@@ -180,6 +180,33 @@ const jobMeta = (j, withLevel) =>
     : "") +
   "</p>";
 // Kartu lowongan. "row" dipakai di halaman cari: satu lowongan per baris.
+// Alasan rekomendasi dari GET /api/jobs/recommended, ditulis sebagai satu kalimat.
+const listWords = (items) =>
+  items.length < 2
+    ? items.join("")
+    : items.slice(0, -1).join(", ") + " dan " + items[items.length - 1];
+function matchWhy(j) {
+  if (!j.match) return "";
+  // Tiga alasan terkuat saja; API sudah mengurutkannya.
+  const parts = j.match.reasons.slice(0, 3).map((r) => {
+    if (r.type === "skills") return "keahlian " + listWords(r.skills);
+    if (r.type === "level") return "level " + labels[r.level];
+    if (r.type === "remote") return "bisa kerja dari rumah";
+    if (r.type === "city") return "lokasi di " + r.city;
+    if (r.type === "location_type")
+      return labels[r.location_type].toLowerCase() + " sesuai preferensi";
+    if (r.type === "job_type")
+      return labels[r.job_type].toLowerCase() + " sesuai preferensi";
+    return "gaji sesuai harapan Anda";
+  });
+  return (
+    '<p class="match-why">' +
+    icon("check") +
+    "<span>Cocok karena " +
+    esc(listWords(parts)) +
+    ".</span></p>"
+  );
+}
 function card(j, i = 0, layout = "grid") {
   // Pada bookmark, created_at adalah waktu menyimpan; waktu publikasi ada di job_created_at.
   const posted = j.job_created_at || j.created_at;
@@ -218,6 +245,7 @@ function card(j, i = 0, layout = "grid") {
       "</div>" +
       company +
       jobMeta(j, true) +
+      matchWhy(j) +
       '</div><div class="row-side"><span class="salary">' +
       esc(salary(j)) +
       '</span><small class="muted">' +

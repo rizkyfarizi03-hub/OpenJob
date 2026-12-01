@@ -31,6 +31,7 @@ function workspace(content, section, employer = false, notice = true) {
         ]
       : [
           ["account", "grid", "Lamaran saya"],
+          ["account/recommended", "check", "Rekomendasi"],
           ["account/saved", "bookmark", "Tersimpan"],
           ["account/documents", "file", "Dokumen CV"],
           ["account/profile", "users", "Profil saya"],

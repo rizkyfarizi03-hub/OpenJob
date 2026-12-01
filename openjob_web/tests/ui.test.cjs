@@ -342,6 +342,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.ok(!text(".notice.warn").includes("lowongan"));
   assert.equal($(".stats").hidden, true);
   ok("applicant dashboard");
+  // Rekomendasi butuh keahlian di profil; tanpa itu yang tampil ajakan melengkapi profil.
+  await go("#/account/recommended");
+  assert.equal(text("#main .empty h3"), "Tambahkan keahlian dulu");
+  assert.ok($('#main .empty a[href="#/account/profile"]'));
+  ok("recommendations need skills");
 
   // Riwayat tahap lamaran dan pengurutan gaji untuk pelamar contoh.
   await logout();
@@ -475,6 +480,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await until(() => $(".otw.on"), "open to work on again");
   assert.ok((await otw()) > new Date());
   ok("open to work");
+
+  // 11c. Rekomendasi: alasan cocok, dan tidak ada lowongan berlabel atau dari perusahaan berlabel
+  await go("#/account/recommended");
+  assert.ok($('.sidebar a.active[href="#/account/recommended"]'));
+  const rekom = [...$$("#main .job-card")];
+  assert.ok(rekom.length > 0 && rekom.length <= 10, "jumlah rekomendasi");
+  assert.match(text("#main .job-card .match-why"), /^Cocok karena keahlian /);
+  const rekomIds = rekom.map((c) =>
+    decodeURIComponent(
+      c.querySelector("h3 a").getAttribute("href").split("/").pop(),
+    ),
+  );
+  const { rows: bersih } = await sb.pool.query(
+    `SELECT j.id FROM jobs j JOIN companies c ON c.id=j.company_id
+     WHERE j.id = ANY($1) AND j.risk_level='rendah' AND (c.risk_level IS NULL OR c.risk_level='rendah')`,
+    [rekomIds],
+  );
+  assert.equal(bersih.length, rekomIds.length);
+  assert.equal(text("#main").includes("Kilat Karier"), false);
+  ok("recommendations");
 
   // 8. seeded recruiter is unaffected
   await logout();
