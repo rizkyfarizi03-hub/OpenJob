@@ -171,6 +171,8 @@ const demoApplicantProfile = {
   linkedin_url: "",
   github_url: "",
   portfolio_url: "",
+  // Diisi saat seed: Open to Work aktif 60 hari lagi, supaya pratinjaunya bisa dicoba.
+  open_to_work_until: null,
 };
 const demoApplicantExperiences = [
   {
@@ -215,6 +217,7 @@ function sampleProfile(userId, cv, [, city], i) {
     linkedin_url: "",
     github_url: "",
     portfolio_url: "",
+    open_to_work_until: null,
   };
 }
 function sampleExperiences(userId, cv, i) {
@@ -372,7 +375,9 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
   const documents = [],
     files = [],
     applicantIds = [],
-    profileRows = [demoApplicantProfile],
+    profileRows = [
+      { ...demoApplicantProfile, open_to_work_until: ago(-60 * B.DAY) },
+    ],
     experienceRows = [...demoApplicantExperiences];
   for (const [i, person] of applicants.entries()) {
     const id = "seed-applicant-" + (i + 1);

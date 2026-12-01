@@ -124,7 +124,8 @@ document.addEventListener("submit", async (event) => {
       }
     } else if (type === "applicant-profile") {
       const f = new FormData(form);
-      await send("/profile/applicant", "PUT", {
+      const wasOpen = state.openToWork;
+      const saved = await send("/profile/applicant", "PUT", {
         ...data,
         experience_level: data.experience_level || null,
         education_level: data.education_level || null,
@@ -138,7 +139,11 @@ document.addEventListener("submit", async (event) => {
           ? Number(data.expected_salary.replace(/\D/g, ""))
           : null,
       });
-      toast("Profil disimpan");
+      toast(
+        wasOpen && !saved.profile.open_to_work
+          ? "Profil disimpan. Open to Work dimatikan karena syarat minimumnya belum lengkap."
+          : "Profil disimpan",
+      );
       await route();
     } else if (type === "experience") {
       const id = form.dataset.id;
@@ -400,7 +405,22 @@ document.addEventListener("click", async (event) => {
       );
     else if (action === "job-form") await openJobForm(id);
     else if (action === "experience-form") experienceForm(id);
-    else if (action === "experience-delete")
+    else if (action === "otw-preview") await openToWorkPreview();
+    else if (action === "open-to-work") {
+      const enabled = button.dataset.enabled === "true";
+      button.disabled = true;
+      try {
+        await send("/profile/open-to-work", "PUT", { enabled });
+        toast(
+          enabled
+            ? "Open to Work aktif selama 90 hari"
+            : "Open to Work dimatikan",
+        );
+        await route();
+      } finally {
+        button.disabled = false;
+      }
+    } else if (action === "experience-delete")
       await confirmAction(
         "Hapus riwayat kerja?",
         "Riwayat ini juga hilang dari profil yang dilihat perekrut.",

@@ -2750,3 +2750,90 @@ li {
   display: block;
   margin-top: 2px;
 }
+/* Panel Open to Work di Profil saya. */
+.otw p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.otw.on {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.otw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.otw-head h2 {
+  margin-bottom: 4px;
+}
+.otw-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+.otw.on .otw-status {
+  color: var(--green);
+}
+.otw-status svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.8;
+}
+.otw-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0;
+}
+.otw-grid > div {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.otw-grid h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.otw-grid ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.otw-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0;
+  color: var(--muted);
+}
+.candidate-card {
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.candidate-name {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .otw-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Tombol yang tampil sebagai tautan: tanpa latar dan bingkai bawaan browser. */
+button.text-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+}

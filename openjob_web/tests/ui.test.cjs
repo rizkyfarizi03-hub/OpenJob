@@ -453,6 +453,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   ok("applicant profile");
 
+  // 11b. Open to Work: status, pratinjau tanpa data pribadi, matikan, dan aktifkan lagi
+  await until(() => $(".otw.on"), "open to work active");
+  assert.match(text(".otw-status"), /^Aktif sampai /);
+  $("[data-action=otw-preview]").click();
+  await until(() => $(".candidate-name"), "candidate preview");
+  assert.equal(text(".candidate-name"), "Nadia P.");
+  assert.equal(text("#dialog").includes("@example.com"), false);
+  assert.equal(text("#dialog").includes("8.000.000"), false);
+  $("#dialog").close();
+  $('[data-action=open-to-work][data-enabled="false"]').click();
+  await until(() => $(".otw") && !$(".otw.on"), "open to work off");
+  const otw = async () =>
+    (
+      await sb.pool.query(
+        "SELECT open_to_work_until FROM applicant_profiles WHERE user_id='demo-applicant'",
+      )
+    ).rows[0].open_to_work_until;
+  assert.equal(await otw(), null);
+  $('[data-action=open-to-work][data-enabled="true"]').click();
+  await until(() => $(".otw.on"), "open to work on again");
+  assert.ok((await otw()) > new Date());
+  ok("open to work");
+
   // 8. seeded recruiter is unaffected
   await logout();
   await go("#/login");

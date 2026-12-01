@@ -136,12 +136,20 @@ const PUBLIC_FIELDS = FIELDS.filter(
   (f) => f !== "expected_salary" && !f.startsWith("preferred_"),
 );
 
+// open_to_work dihitung dari masa aktifnya, jadi yang kedaluwarsa otomatis tidak aktif.
 async function readProfile(db, userId) {
   const { rows } = await db.query(
-    `SELECT ${FIELDS.join(",")} FROM applicant_profiles WHERE user_id=$1`,
+    `SELECT ${FIELDS.join(",")}, open_to_work_until,
+       COALESCE(open_to_work_until > NOW(), false) AS open_to_work
+     FROM applicant_profiles WHERE user_id=$1`,
     [userId],
   );
-  return { ...EMPTY, ...rows[0] };
+  return {
+    ...EMPTY,
+    open_to_work_until: null,
+    open_to_work: false,
+    ...rows[0],
+  };
 }
 
 // Bulan disimpan sebagai tanggal 1, dikirim sebagai "YYYY-MM". Yang masih berjalan paling atas.
@@ -183,6 +191,38 @@ async function saveProfile(db, userId, v) {
   );
 }
 
+// Syarat minimum Open to Work, supaya perusahaan tidak menemukan profil kosong.
+const OPEN_TO_WORK_DAYS = 90;
+function missingForOpenToWork(p) {
+  return [
+    [!p.headline, "judul singkat"],
+    [!p.city, "kota"],
+    [!p.experience_level, "level pengalaman"],
+    [!p.skills.length, "minimal satu keahlian"],
+  ]
+    .filter(([gone]) => gone)
+    .map(([, name]) => name);
+}
+// Nama depan dan inisial nama belakang, misalnya "Nadia Putri Lestari" menjadi "Nadia L.".
+function displayName(full) {
+  const parts = String(full || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length < 2) return parts[0] || "Pelamar";
+  return parts[0] + " " + parts[parts.length - 1][0].toUpperCase() + ".";
+}
+// Kartu kandidat yang dilihat perusahaan: isi profil publik tanpa email, CV, gaji, dan preferensi.
+async function candidateCard(db, userId) {
+  const { rows } = await db.query("SELECT name FROM users WHERE id=$1", [
+    userId,
+  ]);
+  return {
+    display_name: displayName(rows[0]?.name),
+    ...(await summaryFor(db, userId)),
+  };
+}
+
 // Ringkasan untuk perekrut yang lowongannya dilamar.
 async function summaryFor(db, userId) {
   const profile = await readProfile(db, userId);
@@ -194,6 +234,9 @@ async function summaryFor(db, userId) {
 
 module.exports = {
   MAX_EXPERIENCES,
+  OPEN_TO_WORK_DAYS,
+  missingForOpenToWork,
+  candidateCard,
   validateProfile,
   validateExperience,
   readProfile,

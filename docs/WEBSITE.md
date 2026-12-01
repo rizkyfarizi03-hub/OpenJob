@@ -105,6 +105,16 @@ Pelamar bisa melengkapi profil di menu Profil Saya: judul singkat, tentang saya,
 - Perekrut melihat ringkasan profil di detail lamaran (`applicant_profile` pada `GET /api/applications/:id`), hanya untuk lamaran ke lowongannya sendiri. Gaji harapan dan preferensi kerja tidak pernah dikirim ke perekrut; keduanya disimpan untuk pencocokan lowongan.
 - Profil sengaja tidak memuat nomor HP dan foto. Kontak di luar situs adalah jalur penipuan lowongan yang paling umum, dan foto tidak membantu pencocokan.
 
+### Open to Work
+
+Pelamar bisa menyalakan Open to Work dari menu Profil Saya supaya perusahaan bisa menemukan profilnya. Pencarian kandidat untuk perusahaan belum tersedia; untuk sekarang pelamar menyiapkan profil dan melihat pratinjaunya.
+
+- Syarat menyalakan: judul singkat, kota, level pengalaman, dan minimal satu keahlian. Bila salah satunya dihapus saat menyimpan profil, Open to Work mati otomatis.
+- Aktif 90 hari, lalu mati sendiri. Pelamar bisa memperpanjang 90 hari atau mematikannya kapan saja. Batas waktunya disimpan di `applicant_profiles.open_to_work_until`; kosong berarti mati.
+- Yang terlihat: nama depan dan inisial nama belakang (misalnya "Nadia L."), judul singkat, tentang saya, kota, level pengalaman, pendidikan, keahlian, riwayat kerja, dan tautan. Email, nama lengkap, CV, gaji harapan, dan preferensi kerja tidak pernah terlihat.
+- `PUT /api/profile/open-to-work` dengan `{ "enabled": true | false }` menyalakan atau mematikan, dan menolak dengan pesan kolom yang kurang bila syarat belum lengkap. `GET /api/profile/open-to-work/preview` mengembalikan kartu kandidat persis seperti yang akan dilihat perusahaan.
+- Status Open to Work tidak ikut terkirim di lamaran.
+
 ## Laporan lowongan
 
 Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Perlu diperjelas. Admin melihat semua laporan di menu Laporan lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan. Dari menu itu admin bisa menurunkan lowongan (`PUT /api/jobs/:id/moderation`): lowongan ditutup, alasannya tampil di halaman lowongan, dan perekrut tidak bisa membukanya kembali sampai admin memulihkannya.

@@ -266,3 +266,13 @@ Critique ulang setelah perbaikan putaran pertama memberi skor 27/40; perbaikan p
 - Endpoint baru `GET /api/jobs/flagged` dan `PUT /api/jobs/:id/risk-review`, khusus admin.
 
 Database yang sudah ada perlu `npm run migrate` (migrasi `1794600000000_job_risk_review.js`, menambah dua kolom di tabel `jobs`).
+
+## Open to Work — 2 Desember 2026
+
+- Panel **Open to Work** di Profil Saya: status dan tanggal berakhir, tombol Aktifkan, Perpanjang 90 hari, dan Matikan, daftar yang terlihat dan yang tidak pernah terlihat, serta pratinjau profil seperti yang akan dilihat perusahaan.
+- Syarat: judul singkat, kota, level pengalaman, dan minimal satu keahlian. Aktif 90 hari lalu mati otomatis; mati juga bila syaratnya dihapus.
+- Nama tampil sebagai nama depan dan inisial nama belakang. Email, CV, gaji harapan, dan preferensi tidak pernah terlihat.
+- Endpoint baru `PUT /api/profile/open-to-work` dan `GET /api/profile/open-to-work/preview`, khusus pelamar.
+- Tombol berbentuk tautan tidak lagi memakai latar abu-abu bawaan browser.
+
+Database yang sudah ada perlu `npm run migrate` (migrasi `1794700000000_open_to_work.js`, menambah kolom `open_to_work_until` di tabel `applicant_profiles`).

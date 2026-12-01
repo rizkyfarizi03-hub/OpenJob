@@ -246,6 +246,9 @@ test("profil pelamar: isi, validasi, riwayat kerja, dan hanya terlihat oleh pere
     "preferred_job_types",
     "preferred_location_types",
     "preferred_city",
+    // Status Open to Work tidak ditampilkan di lamaran.
+    "open_to_work",
+    "open_to_work_until",
   ])
     assert.equal(rahasia in ringkas, false, rahasia);
   assert.equal(JSON.stringify(detail).includes("6000000"), false);

@@ -89,11 +89,76 @@ router.put("/applicant", applicantOnly, async (req, res, next) => {
   if (error) return fail(res, 400, error);
   try {
     await applicant.saveProfile(pool, req.userId, value);
+    // Syarat minimum dihapus saat Open to Work aktif: ikut dimatikan.
+    let message = "Profil disimpan";
+    const saved = await applicant.readProfile(pool, req.userId);
+    const missing = applicant.missingForOpenToWork(saved);
+    if (saved.open_to_work && missing.length) {
+      await pool.query(
+        "UPDATE applicant_profiles SET open_to_work_until=NULL WHERE user_id=$1",
+        [req.userId],
+      );
+      message =
+        "Profil disimpan. Open to Work dimatikan karena " +
+        missing.join(", ") +
+        " belum diisi.";
+    }
     await profileChanged(req.userId);
     res.json({
       status: "success",
-      message: "Profil disimpan",
+      message,
       data: { profile: await applicant.readProfile(pool, req.userId) },
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// PUT /profile/open-to-work — aktif 90 hari sejak dinyalakan; dinyalakan lagi berarti diperpanjang.
+router.put("/open-to-work", applicantOnly, async (req, res, next) => {
+  if (typeof req.body?.enabled !== "boolean")
+    return fail(res, 400, "Kirim enabled berisi true atau false");
+  try {
+    if (req.body.enabled) {
+      const missing = applicant.missingForOpenToWork(
+        await applicant.readProfile(pool, req.userId),
+      );
+      if (missing.length)
+        return fail(
+          res,
+          400,
+          "Lengkapi dulu " + missing.join(", ") + " di profil Anda.",
+        );
+    }
+    const { rows } = await pool.query(
+      `INSERT INTO applicant_profiles (user_id, open_to_work_until) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET open_to_work_until=EXCLUDED.open_to_work_until
+       RETURNING open_to_work_until`,
+      [
+        req.userId,
+        req.body.enabled
+          ? new Date(Date.now() + applicant.OPEN_TO_WORK_DAYS * 86400000)
+          : null,
+      ],
+    );
+    res.json({
+      status: "success",
+      message: req.body.enabled
+        ? "Open to Work aktif selama " + applicant.OPEN_TO_WORK_DAYS + " hari"
+        : "Open to Work dimatikan",
+      data: { open_to_work_until: rows[0].open_to_work_until },
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// GET /profile/open-to-work/preview — kartu kandidat persis seperti yang dilihat perusahaan.
+router.get("/open-to-work/preview", applicantOnly, async (req, res, next) => {
+  try {
+    res.json({
+      status: "success",
+      data: { candidate: await applicant.candidateCard(pool, req.userId) },
     });
   } catch (e) {
     next(e);

@@ -6,6 +6,7 @@ async function account(section, params = new URLSearchParams()) {
       state.user.role === "user" ? await api("/profile/applicant") : null;
     if (mine) {
       state.experiences = mine.experiences;
+      state.openToWork = mine.profile.open_to_work;
       // CV wajib untuk melamar, jadi ikut dihitung dalam kelengkapan profil.
       mine.hasCv = (await api("/documents")).documents.length > 0;
     }
@@ -210,6 +211,61 @@ const checks = (name, items, chosen) =>
     )
     .join("") +
   "</div>";
+// Syarat minimum Open to Work, sama dengan pengecekan di server.
+const openToWorkMissing = (p) =>
+  [
+    [!p.headline, "judul singkat"],
+    [!p.city, "kota"],
+    [!p.experience_level, "level pengalaman"],
+    [!p.skills.length, "minimal satu keahlian"],
+  ]
+    .filter(([gone]) => gone)
+    .map(([, name]) => name);
+// Panel Open to Work: status, apa yang terlihat, siapa yang melihat, dan tombolnya.
+function openToWorkPanel(p) {
+  const missing = openToWorkMissing(p);
+  const until = p.open_to_work
+    ? new Date(p.open_to_work_until).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "";
+  return (
+    '<section class="panel otw' +
+    (p.open_to_work ? " on" : "") +
+    '"><div class="otw-head"><div><h2>Open to Work</h2><p class="otw-status">' +
+    (p.open_to_work
+      ? icon("check") + "Aktif sampai " + esc(until)
+      : "Tidak aktif") +
+    "</p></div>" +
+    (p.open_to_work
+      ? '<div class="actions"><button class="btn secondary small" data-action="open-to-work" data-enabled="true">Perpanjang 90 hari</button><button class="btn secondary small" data-action="open-to-work" data-enabled="false">Matikan</button></div>'
+      : missing.length
+        ? ""
+        : '<button class="btn" data-action="open-to-work" data-enabled="true">Aktifkan</button>') +
+    "</div><p>Saat aktif, perusahaan dengan email resmi terverifikasi bisa menemukan profil Anda dan mengundang Anda melamar. Pencarian kandidat untuk perusahaan sedang disiapkan, jadi profil Anda langsung siap saat fitur itu dibuka.</p>" +
+    '<div class="otw-grid"><div><h3>Yang terlihat</h3><ul><li>Nama depan dan inisial nama belakang</li><li>Judul singkat, tentang saya, kota, dan level pengalaman</li><li>Pendidikan, keahlian, riwayat kerja, dan tautan</li></ul></div><div><h3>Tidak pernah terlihat</h3><ul><li>Email dan nama lengkap</li><li>CV, kecuali Anda melamar</li><li>Gaji harapan dan preferensi kerja</li></ul></div></div>' +
+    (missing.length
+      ? '<p class="notice">Untuk mengaktifkan, lengkapi dulu ' +
+        esc(missing.join(", ")) +
+        " di bawah.</p>"
+      : "") +
+    '<p class="otw-foot"><button class="text-link" data-action="otw-preview">Lihat pratinjau profil Anda</button><span>Aktif 90 hari, lalu mati otomatis.</span></p></section>'
+  );
+}
+// Pratinjau kartu kandidat, diambil dari server supaya sama persis dengan yang dilihat perusahaan.
+async function openToWorkPreview() {
+  const { candidate } = await api("/profile/open-to-work/preview");
+  showDialog(
+    "Pratinjau profil untuk perusahaan",
+    '<p class="muted tiny">Begini profil Anda tampil di pencarian kandidat.</p><div class="candidate-card"><p class="candidate-name">' +
+      esc(candidate.display_name) +
+      "</p>" +
+      applicantSummary(candidate) +
+      "</div>",
+  );
+}
 function applicantProfileForm(p, exps, hasCv) {
   const list = profileChecklist(p, exps, hasCv),
     done = list.filter(([, ok]) => ok).length,
@@ -236,6 +292,7 @@ function applicantProfileForm(p, exps, hasCv) {
           : " " + link("#/account/documents", "Unggah CV", "text-link"))
       : "Semua bagian sudah terisi. Perbarui bila ada pengalaman baru.") +
     "</p></section>" +
+    openToWorkPanel(p) +
     '<form data-form="applicant-profile"><section class="panel"><h2>Tentang Anda</h2>' +
     field(
       "headline",
