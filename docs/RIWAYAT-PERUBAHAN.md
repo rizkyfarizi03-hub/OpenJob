@@ -283,3 +283,13 @@ Database yang sudah ada perlu `npm run migrate` (migrasi `1794700000000_open_to_
 - Skor berbasis aturan (`src/recommend.js`), tanpa AI dan tanpa mengirim profil ke luar. Lowongan berlabel, dari perusahaan berlabel, tutup, diturunkan, atau sudah dilamar tidak direkomendasikan. Lowongan dua tingkat di atas level pelamar juga tidak.
 - Gaji yang disembunyikan perekrut tidak ikut dihitung.
 - Endpoint baru `GET /api/jobs/recommended`, khusus pelamar. Tidak ada migrasi database.
+
+## Cari kandidat, undangan, dan shortlist — 2 Desember 2026
+
+- Menu perekrut baru **Cari kandidat** dan **Shortlist**, khusus perusahaan dengan email resmi terverifikasi dan tanpa tanda bahaya. Hanya pelamar Open to Work yang tampil, sebagai kartu kandidat tanpa nama lengkap, email, CV, gaji, dan preferensi.
+- Filter keahlian, kota, level, dan pencocokan dengan lowongan sendiri yang hanya memakai data publik kandidat.
+- **Undangan melamar**: pesan tanpa tautan atau nomor kontak dan diperiksa aturan penipuan, satu per kandidat per lowongan, maksimal 20 per hari. Menu pelamar baru **Undangan** dengan jumlah belum dibaca. Melamar lowongannya mengubah status undangan menjadi "Sudah melamar".
+- **Shortlist** dengan catatan pribadi perusahaan; kandidat yang mematikan Open to Work disembunyikan isinya.
+- Data demo: Orbit Labs (perusahaan akun perekrut demo) kini terverifikasi, dua dari tiga pelamar contoh Open to Work, dan pelamar demo punya satu undangan.
+
+Database yang sudah ada perlu `npm run migrate` (migrasi `1794800000000_candidate_search.js`: kolom `applicant_profiles.candidate_id`, tabel `candidate_invitations` dan `candidate_shortlists`).

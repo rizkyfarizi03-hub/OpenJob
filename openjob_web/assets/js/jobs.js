@@ -186,7 +186,7 @@ const listWords = (items) =>
     ? items.join("")
     : items.slice(0, -1).join(", ") + " dan " + items[items.length - 1];
 function matchWhy(j) {
-  if (!j.match) return "";
+  if (!j.match || !j.match.reasons.length) return "";
   // Tiga alasan terkuat saja; API sudah mengurutkannya.
   const parts = j.match.reasons.slice(0, 3).map((r) => {
     if (r.type === "skills") return "keahlian " + listWords(r.skills);

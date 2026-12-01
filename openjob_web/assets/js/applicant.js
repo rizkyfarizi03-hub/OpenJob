@@ -1,6 +1,11 @@
 "use strict";
 // Dasbor pelamar: lamaran, lowongan tersimpan, dokumen, dan profil.
 async function account(section, params = new URLSearchParams()) {
+  if (state.user.role === "user") {
+    if (section === "account/invitations") return invitationsPage();
+    // Jumlah undangan yang belum dibaca tampil di menu pelamar.
+    state.inviteCount = (await api("/invitations/count")).unseen;
+  }
   if (section === "account/profile") {
     const mine =
       state.user.role === "user" ? await api("/profile/applicant") : null;
@@ -271,7 +276,7 @@ function openToWorkPanel(p) {
       : missing.length
         ? ""
         : '<button class="btn" data-action="open-to-work" data-enabled="true">Aktifkan</button>') +
-    "</div><p>Saat aktif, perusahaan dengan email resmi terverifikasi bisa menemukan profil Anda dan mengundang Anda melamar. Pencarian kandidat untuk perusahaan sedang disiapkan, jadi profil Anda langsung siap saat fitur itu dibuka.</p>" +
+    "</div><p>Saat aktif, perusahaan dengan email resmi terverifikasi bisa menemukan profil Anda dan mengundang Anda melamar. Undangan masuk ke menu Undangan.</p>" +
     '<div class="otw-grid"><div><h3>Yang terlihat</h3><ul><li>Nama depan dan inisial nama belakang</li><li>Judul singkat, tentang saya, kota, dan level pengalaman</li><li>Pendidikan, keahlian, riwayat kerja, dan tautan</li></ul></div><div><h3>Tidak pernah terlihat</h3><ul><li>Email dan nama lengkap</li><li>CV, kecuali Anda melamar</li><li>Gaji harapan dan preferensi kerja</li></ul></div></div>' +
     (missing.length
       ? '<p class="notice">Untuk mengaktifkan, lengkapi dulu ' +

@@ -78,6 +78,11 @@ router.post("/", roles("user"), verified, async (req, res, next) => {
       "INSERT INTO application_outbox(application_id) VALUES($1)",
       [rows[0].id],
     );
+    // Undangan perusahaan ke lowongan ini terjawab dengan lamaran.
+    await db.query(
+      "UPDATE candidate_invitations SET status='applied', responded_at=NOW() WHERE job_id=$1 AND user_id=$2 AND status<>'applied'",
+      [job.rows[0].id, req.userId],
+    );
     await db.query("COMMIT");
     await scope.invalidateAccounts(req.userId, job.rows[0].owner_id);
     res.status(201).json({ status: "success", data: rows[0] });

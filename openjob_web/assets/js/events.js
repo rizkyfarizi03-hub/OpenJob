@@ -145,6 +145,29 @@ document.addEventListener("submit", async (event) => {
           : "Profil disimpan",
       );
       await route();
+    } else if (type === "candidate-search") {
+      const p = new URLSearchParams();
+      for (const [k, v] of Object.entries(data))
+        if (v.trim()) p.set(k, v.trim());
+      const hash = "#/employer/candidates" + (p.size ? "?" + p : "");
+      if (location.hash === hash) await route();
+      else location.hash = hash;
+    } else if (type === "invite") {
+      await send(
+        "/candidates/" + encodeURIComponent(form.dataset.id) + "/invitations",
+        "POST",
+        { job_id: data.invite_job, message: data.message },
+      );
+      dialog.close();
+      toast("Undangan terkirim");
+      await route();
+    } else if (type === "shortlist-note") {
+      await send(
+        "/candidates/" + encodeURIComponent(form.dataset.id) + "/shortlist",
+        "PUT",
+        { note: data.note },
+      );
+      toast("Catatan disimpan");
     } else if (type === "experience") {
       const id = form.dataset.id;
       await send(
@@ -406,7 +429,33 @@ document.addEventListener("click", async (event) => {
     else if (action === "job-form") await openJobForm(id);
     else if (action === "experience-form") experienceForm(id);
     else if (action === "otw-preview") await openToWorkPreview();
-    else if (action === "open-to-work") {
+    else if (action === "invite-candidate") inviteForm(id);
+    else if (action === "shortlist-add" || action === "shortlist-remove") {
+      const adding = action === "shortlist-add";
+      button.disabled = true;
+      try {
+        await send(
+          "/candidates/" + encodeURIComponent(id) + "/shortlist",
+          adding ? "PUT" : "DELETE",
+          adding ? { note: "" } : undefined,
+        );
+        toast(adding ? "Disimpan ke shortlist" : "Dihapus dari shortlist");
+        await route();
+      } finally {
+        button.disabled = false;
+      }
+    } else if (action === "decline-invitation") {
+      button.disabled = true;
+      try {
+        await send("/invitations/" + encodeURIComponent(id), "PUT", {
+          status: "declined",
+        });
+        toast("Undangan ditolak");
+        await route();
+      } finally {
+        button.disabled = false;
+      }
+    } else if (action === "open-to-work") {
       const enabled = button.dataset.enabled === "true";
       button.disabled = true;
       try {

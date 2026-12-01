@@ -21,6 +21,8 @@ function applicantPagination(p) {
 async function employer(section, params = new URLSearchParams()) {
   const editor = section.match(/^employer\/jobs\/(?:new|([^/]+)\/edit)$/);
   if (editor) return jobPage(editor[1] && decodeURIComponent(editor[1]));
+  if (section === "employer/candidates") return candidatesPage(params);
+  if (section === "employer/shortlist") return shortlistPage();
   const companyOnly = section === "employer/company",
     needsApplicants =
       section === "employer" || section === "employer/applicants";

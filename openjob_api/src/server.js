@@ -47,6 +47,8 @@ api.use("/jobs", jobsRoutes);
 api.use("/applications", applicationsRoutes);
 api.use("/profile", profileRoutes);
 api.use("/documents", documentsRoutes);
+api.use("/candidates", require("./routes/candidates"));
+api.use("/invitations", require("./routes/invitations"));
 api.use("/", bookmarksRoutes);
 api.get("/health", (req, res) => {
   res.set("Cache-Control", "no-store");

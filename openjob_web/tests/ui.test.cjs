@@ -347,6 +347,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.equal(text("#main .empty h3"), "Tambahkan keahlian dulu");
   assert.ok($('#main .empty a[href="#/account/profile"]'));
   ok("recommendations need skills");
+  await go("#/account/invitations");
+  assert.equal(text("#main .empty h3"), "Belum ada undangan");
+  ok("no invitations yet");
 
   // Riwayat tahap lamaran dan pengurutan gaji untuk pelamar contoh.
   await logout();
@@ -501,6 +504,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.equal(text("#main").includes("Kilat Karier"), false);
   ok("recommendations");
 
+  // 11d. Undangan melamar: jumlah belum dibaca, isi pesan, dan menolak
+  const badge = () => $('.sidebar a[href="#/account/invitations"] .menu-count');
+  assert.equal(badge()?.textContent, "1");
+  await go("#/account/invitations");
+  assert.equal($$("#main .invitation").length, 1);
+  assert.ok(text("#main .invitation").includes("Halo Nadia"));
+  assert.ok(text("#main").includes("tidak pernah meminta biaya"));
+  assert.equal(badge(), null);
+  $("[data-action=decline-invitation]").click();
+  await until(
+    () => text("#toast") === "Undangan ditolak",
+    "invitation declined",
+  );
+  await until(
+    () => text("#main .invitation").includes("Anda menolak undangan ini"),
+    "declined shown",
+  );
+  const inv = (
+    await sb.pool.query(
+      "SELECT status FROM candidate_invitations WHERE id='demo-invitation-1'",
+    )
+  ).rows[0];
+  assert.equal(inv.status, "declined");
+  ok("invitations");
+
   // 8. seeded recruiter is unaffected
   await logout();
   await go("#/login");
@@ -559,6 +587,77 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.equal(text("#dialog").includes("Gaji harapan"), false);
   $("#dialog").close();
   ok("existing recruiter flows");
+
+  // 13b. Cari kandidat: tanpa data pribadi, filter, undang (pesan dengan tautan ditolak), dan shortlist
+  await go("#/employer/candidates");
+  assert.ok($('.sidebar a.active[href="#/employer/candidates"]'));
+  assert.ok($$("#main .candidate-result").length > 0);
+  for (const bocor of ["@example.com", "Nadia Putri", "8.000.000"])
+    assert.equal(text("#main").includes(bocor), false, bocor);
+  fill("#skill", "Looker Studio");
+  for (const el of $("#main").children) el.dataset.stale = "1";
+  $("[data-form=candidate-search]").requestSubmit();
+  await until(
+    () =>
+      w.location.hash.includes("skill=Looker") &&
+      !$("#main [data-stale]") &&
+      !$(".loading"),
+    "candidate filter",
+  );
+  const hasil = $$("#main .candidate-result");
+  assert.ok(hasil.length > 0);
+  for (const c of hasil) assert.ok(c.textContent.includes("Looker Studio"));
+  const nadia = () =>
+    $$("#main .candidate-result").find(
+      (c) => c.querySelector(".candidate-name").textContent === "Nadia P.",
+    );
+  nadia().querySelector("[data-action=invite-candidate]").click();
+  await until(() => $("[data-form=invite]"), "invite dialog");
+  const pilihan = $$("#invite_job option").filter((o) => o.value);
+  assert.ok(pilihan.length > 0, "ada lowongan untuk mengundang");
+  $("#invite_job").value = pilihan[0].value;
+  fill("#message", "Info lengkap di bit.ly/orbit-karier");
+  $("[data-form=invite]").requestSubmit();
+  await until(
+    () => text("[data-form=invite] .form-error").includes("tautan"),
+    "link rejected",
+  );
+  fill("#message", "Halo Nadia, profil Anda cocok untuk tim data kami.");
+  $("[data-form=invite]").requestSubmit();
+  await until(() => text("#toast") === "Undangan terkirim", "invitation sent");
+  await until(
+    () => nadia() && nadia().textContent.includes("Diundang ke"),
+    "invited shown",
+  );
+  const terkirim = (
+    await sb.pool.query(
+      "SELECT COUNT(*)::int AS n FROM candidate_invitations WHERE company_id='orbit-labs' AND user_id='demo-applicant'",
+    )
+  ).rows[0].n;
+  assert.equal(terkirim, 1);
+  nadia().querySelector("[data-action=shortlist-add]").click();
+  await until(() => text("#toast") === "Disimpan ke shortlist", "shortlisted");
+  await go("#/employer/shortlist");
+  assert.equal(text("#main .candidate-name"), "Nadia P.");
+  fill("#note", "Kuat di SQL, ajak wawancara.");
+  $("[data-form=shortlist-note]").requestSubmit();
+  await until(() => text("#toast") === "Catatan disimpan", "note saved");
+  const catatan = (
+    await sb.pool.query(
+      "SELECT note FROM candidate_shortlists WHERE company_id='orbit-labs'",
+    )
+  ).rows[0].note;
+  assert.equal(catatan, "Kuat di SQL, ajak wawancara.");
+  $("[data-action=shortlist-remove]").click();
+  await until(
+    () => text("#toast") === "Dihapus dari shortlist",
+    "unshortlisted",
+  );
+  await until(
+    () => text("#main .empty h3") === "Shortlist masih kosong",
+    "empty shortlist",
+  );
+  ok("candidate search");
 
   // Admin menurunkan lowongan dari halaman laporan, lalu memulihkannya.
   await sb.pool.query(

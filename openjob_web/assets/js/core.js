@@ -110,6 +110,8 @@ const avatar = (name, i = 0, companyId, logoAt) =>
       esc((name || "O").slice(0, 2).toUpperCase()) +
       "</div>";
 const state = {
+  candidateJobs: [],
+  inviteCount: 0,
   user: null,
   token: sessionStorage.getItem("openjob.access"),
   refresh: sessionStorage.getItem("openjob.refresh"),

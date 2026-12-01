@@ -107,7 +107,7 @@ Pelamar bisa melengkapi profil di menu Profil Saya: judul singkat, tentang saya,
 
 ### Open to Work
 
-Pelamar bisa menyalakan Open to Work dari menu Profil Saya supaya perusahaan bisa menemukan profilnya. Pencarian kandidat untuk perusahaan belum tersedia; untuk sekarang pelamar menyiapkan profil dan melihat pratinjaunya.
+Pelamar bisa menyalakan Open to Work dari menu Profil Saya supaya perusahaan bisa menemukan profilnya di Cari kandidat dan mengundangnya melamar.
 
 - Syarat menyalakan: judul singkat, kota, level pengalaman, dan minimal satu keahlian. Bila salah satunya dihapus saat menyimpan profil, Open to Work mati otomatis.
 - Aktif 90 hari, lalu mati sendiri. Pelamar bisa memperpanjang 90 hari atau mematikannya kapan saja. Batas waktunya disimpan di `applicant_profiles.open_to_work_until`; kosong berarti mati.
@@ -124,6 +124,28 @@ Pelamar melihat menu **Rekomendasi**: maksimal 10 lowongan yang paling cocok den
 - Syarat masuk rekomendasi: minimal satu keahlian disebut, dan lowongan tidak dua tingkat atau lebih di atas level pelamar.
 - Tidak pernah direkomendasikan: lowongan berlabel Bahaya atau Perlu diperjelas atau yang belum selesai diperiksa, lowongan dari perusahaan berlabel Bahaya atau Perlu diperjelas, lowongan tutup atau diturunkan admin, dan lowongan yang sudah dilamar. Semua lowongan itu tetap bisa dicari seperti biasa.
 - Gaji yang disembunyikan perekrut tidak pernah dipakai. Kalau dipakai, urutan rekomendasi bisa membocorkan kisarannya.
+
+## Cari kandidat, undangan, dan shortlist
+
+Perekrut punya menu **Cari kandidat** dan **Shortlist**; pelamar punya menu **Undangan** dengan jumlah yang belum dibaca.
+
+- **Siapa yang bisa memakai.** Hanya perekrut yang perusahaannya punya email resmi terverifikasi dan berlabel Tidak ada tanda bahaya. Perusahaan lain melihat penjelasan cara membukanya. Kandidat yang tampil hanya pelamar yang Open to Work-nya aktif.
+- **Privasi.** Perusahaan melihat kartu kandidat yang sama dengan pratinjau Open to Work, dirujuk lewat `candidate_id` acak (bukan ID akun). Nama lengkap, email, dan CV baru terlihat setelah kandidat melamar.
+- **Cari.** Filter keahlian (sama persis, tanpa beda huruf besar-kecil), kota, dan level. Pilihan "Cocokkan dengan lowongan" mengurutkan kandidat dengan skor yang sama seperti rekomendasi, tetapi hanya dari keahlian, level, dan kota. Kota preferensi, tipe kerja, dan gaji harapan tidak dipakai, karena urutannya akan membocorkan data itu.
+- **Undangan.** Perekrut memilih lowongan aktif tanpa tanda bahaya dan boleh menulis pesan maksimal 500 karakter. Pesan berisi tautan atau nomor kontak ditolak, begitu juga pesan yang ditandai aturan pemeriksaan lowongan. Satu undangan per kandidat per lowongan, maksimal 20 undangan per perusahaan per hari. Pelamar menjawab dengan melamar lewat alur biasa (status undangan menjadi "Sudah melamar") atau menolak.
+- **Shortlist.** Perekrut menyimpan kandidat dengan catatan pribadi yang hanya terlihat oleh perusahaannya. Kandidat yang mematikan Open to Work tetap tercatat, tetapi profilnya disembunyikan.
+
+| Endpoint | Siapa | Isi |
+| --- | --- | --- |
+| `GET /api/candidates?skill=&city=&level=&job_id=` | perekrut | Maksimal 50 kandidat, dengan status undangan dan shortlist |
+| `POST /api/candidates/:candidateId/invitations` | perekrut | `{ job_id, message }` |
+| `GET /api/candidates/shortlist` | perekrut | Isi shortlist |
+| `PUT` / `DELETE /api/candidates/:candidateId/shortlist` | perekrut | Simpan (dengan `note`) atau hapus |
+| `GET /api/invitations` | pelamar | Daftar undangan; sekaligus menandainya dibaca |
+| `GET /api/invitations/count` | pelamar | `{ unseen }` |
+| `PUT /api/invitations/:id` | pelamar | `{ "status": "declined" }` |
+
+Email notifikasi undangan belum ada; undangan tampil di dalam situs.
 
 ## Laporan lowongan
 

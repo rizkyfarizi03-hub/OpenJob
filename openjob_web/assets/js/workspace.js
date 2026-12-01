@@ -26,12 +26,26 @@ function workspace(content, section, employer = false, notice = true) {
           ["employer", "grid", "Ringkasan"],
           ["employer/jobs", "bag", "Lowongan saya"],
           ["employer/applicants", "users", "Pelamar"],
+          ["employer/candidates", "search", "Cari kandidat"],
+          ["employer/shortlist", "bookmark", "Shortlist"],
           ["employer/company", "building", "Profil perusahaan"],
           ["account/profile", "file", "Profil saya"],
         ]
       : [
           ["account", "grid", "Lamaran saya"],
           ["account/recommended", "check", "Rekomendasi"],
+          [
+            "account/invitations",
+            "chat",
+            "Undangan" +
+              (state.inviteCount
+                ? '<span class="menu-count" aria-label="' +
+                  state.inviteCount +
+                  ' belum dibaca">' +
+                  state.inviteCount +
+                  "</span>"
+                : ""),
+          ],
           ["account/saved", "bookmark", "Tersimpan"],
           ["account/documents", "file", "Dokumen CV"],
           ["account/profile", "users", "Profil saya"],

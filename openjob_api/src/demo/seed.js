@@ -305,6 +305,8 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
         });
       }
       const createdAt = ago(rng.int(60, 200) * B.DAY);
+      // Perusahaan akun perekrut demo juga resmi, supaya Cari kandidat bisa dicoba.
+      const official = Boolean(logo) || ownedByDemo.has(id);
       companyRows.push({
         id,
         name,
@@ -313,10 +315,10 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
         owner_id: owner,
         created_at: createdAt,
         logo_updated_at: logo ? createdAt : null,
-        // Perusahaan contoh berlogo punya situs dan email resmi terverifikasi (domain fiktif).
-        website: logo ? "https://" + id + ".example" : null,
-        email: logo ? "karier@" + id + ".example" : null,
-        email_verified_at: logo ? createdAt : null,
+        // Perusahaan contoh berlogo (dan milik perekrut demo) punya situs dan email resmi terverifikasi (domain fiktif).
+        website: official ? "https://" + id + ".example" : null,
+        email: official ? "karier@" + id + ".example" : null,
+        email_verified_at: official ? createdAt : null,
       });
       // Perusahaan contoh langsung diberi hasil penilaian aturan.
       const row = companyRows.at(-1);
@@ -394,7 +396,11 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
     const cv = cvFor(rng, person);
     const pdf = await cvPdf(cv);
     // Profil pelamar contoh diambil dari isi CV yang sama, tanpa angka acak tambahan.
-    profileRows.push(sampleProfile(id, cv, person, i));
+    // Dua dari tiga pelamar contoh Open to Work, supaya pencarian kandidat berisi.
+    profileRows.push({
+      ...sampleProfile(id, cv, person, i),
+      open_to_work_until: i % 3 === 2 ? null : ago(-(20 + i) * B.DAY),
+    });
     experienceRows.push(...sampleExperiences(id, cv, i));
     const filename = randomUUID() + ".pdf";
     documents.push({
@@ -545,6 +551,37 @@ module.exports = async function seedDemo(db, { now = Date.now() } = {}) {
     experienceRows,
   );
   await B.insertApplications(db, applications);
+  // Satu undangan untuk pelamar demo dari perusahaan resmi, supaya menu Undangan bisa dicoba.
+  const resmi = new Set(
+    companyRows
+      .filter((c) => c.email_verified_at && c.risk_level === "rendah")
+      .map((c) => c.id),
+  );
+  const ajakan = jobs.find(
+    (j) =>
+      j.status === "open" &&
+      j.risk_level === "rendah" &&
+      resmi.has(j.company_id) &&
+      j.company_id !== "orbit-labs" &&
+      /data analyst/i.test(j.title),
+  );
+  if (ajakan)
+    await B.insertMany(
+      db,
+      "candidate_invitations",
+      ["id", "company_id", "job_id", "user_id", "message", "created_at"],
+      [
+        {
+          id: "demo-invitation-1",
+          company_id: ajakan.company_id,
+          job_id: ajakan.id,
+          user_id: "demo-applicant",
+          message:
+            "Halo Nadia, pengalaman Anda mengolah data penjualan cocok dengan tim kami. Kalau tertarik, silakan lihat lowongannya dan melamar lewat OpenJob.",
+          created_at: ago(5 * B.HOUR),
+        },
+      ],
+    );
   return {
     users: users.length,
     companies: companyRows.length,
