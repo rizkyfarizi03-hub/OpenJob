@@ -6,6 +6,18 @@ function workspace(content, section, employer = false, notice = true) {
   const links = isAdmin
     ? [
         ["admin/reports", "flag", "Laporan lowongan"],
+        [
+          "admin/flagged",
+          "shield",
+          "Ditandai otomatis" +
+            (state.flaggedCount
+              ? '<span class="menu-count" aria-label="' +
+                state.flaggedCount +
+                ' menunggu tinjauan">' +
+                state.flaggedCount +
+                "</span>"
+              : ""),
+        ],
         ["admin/categories", "tag", "Kategori lowongan"],
         ["account/profile", "users", "Profil saya"],
       ]

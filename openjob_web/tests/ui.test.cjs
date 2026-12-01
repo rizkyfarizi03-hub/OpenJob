@@ -528,8 +528,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     "admin login",
   );
   assert.deepEqual(
-    $$(".sidebar a").map((a) => a.textContent),
-    ["Laporan lowongan", "Kategori lowongan", "Profil saya"],
+    $$(".sidebar a").map((a) => a.textContent.replace(/\d+$/, "")),
+    [
+      "Laporan lowongan",
+      "Ditandai otomatis",
+      "Kategori lowongan",
+      "Profil saya",
+    ],
   );
   $('[data-action=moderate-job][data-id="demo-job-4"]').click();
   await until(() => $("[data-form=moderate]"), "moderation dialog");
@@ -558,6 +563,37 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     "job restored",
   );
   ok("admin moderation");
+
+  // 13. antrean "Ditandai otomatis": Bahaya di atas, "Sudah ditinjau" mengeluarkan dari antrean
+  await go("#/admin/flagged");
+  await until(() => $(".flag-reasons"), "flagged queue");
+  const rows = () => $$("#main tbody tr");
+  const before = rows().length;
+  assert.ok(before >= 3);
+  assert.ok(rows()[0].querySelector(".tag.risk"));
+  assert.equal($(".menu-count").textContent, String(before));
+  const sedangRow = rows().find((r) => r.querySelector(".tag.warn"));
+  const sedangId = sedangRow
+    .querySelector("[data-action=risk-review]")
+    .getAttribute("data-id");
+  sedangRow.querySelector("[data-action=risk-review]").click();
+  await until(() => $("#confirm-action"), "review dialog");
+  $("#confirm-action").click();
+  await until(
+    () =>
+      rows().length === before - 1 &&
+      $(".menu-count")?.textContent === String(before - 1),
+    "reviewed job leaves queue",
+  );
+  const reviewed = (
+    await sb.pool.query(
+      "SELECT risk_level, risk_reviewed_at FROM jobs WHERE id=$1",
+      [sedangId],
+    )
+  ).rows[0];
+  assert.equal(reviewed.risk_level, "sedang");
+  assert.ok(reviewed.risk_reviewed_at);
+  ok("admin flagged queue");
 
   assert.deepEqual(errors, []);
   console.log("ALL UI CHECKS PASSED");

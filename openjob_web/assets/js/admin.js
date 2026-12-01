@@ -1,5 +1,5 @@
 "use strict";
-// Halaman admin untuk kategori lowongan.
+// Halaman admin: kategori, laporan pengguna, dan lowongan yang ditandai otomatis.
 async function adminCategories() {
   const d = await api("/categories");
   state.categories = d.categories;
@@ -8,11 +8,11 @@ async function adminCategories() {
       "Kelola kategori",
       "Atur kategori bidang pekerjaan untuk lowongan.",
     ) +
-      '<div class="section-head"><h2>Daftar Kategori (' +
+      '<div class="section-head"><h2>Daftar kategori (' +
       d.categories.length +
       ')</h2><button class="btn" data-action="category-form">' +
       icon("plus") +
-      'Tambah Kategori</button></div><div class="table-wrap"><table><thead><tr><th>Nama kategori</th><th>ID</th><th>Aksi</th></tr></thead><tbody>' +
+      'Tambah kategori</button></div><div class="table-wrap"><table><thead><tr><th>Nama kategori</th><th>ID</th><th>Aksi</th></tr></thead><tbody>' +
       (d.categories.length
         ? d.categories
             .map(
@@ -85,6 +85,61 @@ async function adminReports() {
             "flag",
           )),
     "admin/reports",
+    true,
+  );
+}
+
+// Lowongan yang ditandai pemeriksaan otomatis dan belum ditinjau admin. Bahaya di atas.
+function adminFlagged(jobs) {
+  return workspace(
+    heading(
+      "Ditandai otomatis",
+      "Lowongan tayang yang diberi label Bahaya atau Perlu diperjelas oleh pemeriksaan otomatis. Turunkan bila terbukti menipu. Tandai sudah ditinjau bila wajar: labelnya tetap tampil untuk pelamar, dan lowongan kembali ke sini bila diperiksa ulang.",
+    ) +
+      (jobs.length
+        ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Alasan</th><th>Diperiksa</th><th>Laporan</th><th>Tindakan</th></tr></thead><tbody>' +
+          jobs
+            .map(
+              (j) =>
+                "<tr><td><strong>" +
+                link("#/jobs/" + j.id, esc(j.title), "") +
+                "</strong><small>" +
+                esc(j.company_name) +
+                ", " +
+                j.applicant_count +
+                ' pelamar</small><span class="flag-tag">' +
+                riskTag(j) +
+                '</span></td><td data-label="Alasan"><ul class="flag-reasons">' +
+                (j.risk_reasons || [])
+                  .map((r) => "<li>" + esc(r) + "</li>")
+                  .join("") +
+                '</ul></td><td data-label="Diperiksa" class="flag-checked">' +
+                dateTime(j.risk_checked_at) +
+                "<small>Dengan " +
+                riskSource(j) +
+                '</small></td><td data-label="Laporan">' +
+                (j.report_count
+                  ? link(
+                      "#/admin/reports",
+                      j.report_count + " laporan",
+                      "text-link",
+                    )
+                  : "Belum ada") +
+                '</td><td><div class="actions"><button class="btn secondary small" data-action="risk-review" data-id="' +
+                esc(j.id) +
+                '">Sudah ditinjau</button><button class="btn danger small" data-action="moderate-job" data-id="' +
+                esc(j.id) +
+                '">Turunkan</button></div></td></tr>',
+            )
+            .join("") +
+          "</tbody></table></div>"
+        : empty(
+            "Tidak ada yang menunggu tinjauan",
+            "Lowongan yang diberi label Bahaya atau Perlu diperjelas oleh pemeriksaan otomatis akan muncul di sini. Yang sudah ditinjau kembali bila perekrut mengubahnya dan labelnya muncul lagi.",
+            "",
+            "shield",
+          )),
+    "admin/flagged",
     true,
   );
 }

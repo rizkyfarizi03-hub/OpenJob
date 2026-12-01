@@ -2724,3 +2724,29 @@ li {
     bottom: 96px;
   }
 }
+/* Jumlah lowongan yang menunggu tinjauan di menu admin. */
+.menu-count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--pill);
+  background: var(--red);
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+.flag-reasons {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.flag-tag {
+  display: block;
+  margin-top: 8px;
+}
+.flag-checked small {
+  display: block;
+  margin-top: 2px;
+}

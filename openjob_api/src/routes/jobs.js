@@ -168,6 +168,63 @@ router.get(
     }
   },
 );
+// Antrean admin: lowongan tayang yang ditandai otomatis (Bahaya atau Perlu diperjelas),
+// belum diturunkan, dan belum ditinjau sejak pemeriksaan terakhir. Bahaya selalu di atas.
+const inQueue = `j.status='open' AND j.moderated_at IS NULL AND j.risk_level IN ('tinggi','sedang')
+  AND (j.risk_reviewed_at IS NULL OR j.risk_reviewed_at < j.risk_checked_at)`;
+router.get(
+  "/flagged",
+  verify,
+  identity,
+  roles("admin"),
+  async (req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT j.id, j.title, j.risk_level, j.risk_reasons, j.risk_source, j.risk_checked_at,
+           j.created_at, c.id AS company_id, c.name AS company_name,
+           (SELECT COUNT(*)::int FROM job_reports r WHERE r.job_id=j.id) AS report_count,
+           (SELECT COUNT(*)::int FROM applications a
+             WHERE a.job_id=j.id AND a.status<>'withdrawn') AS applicant_count
+         FROM jobs j JOIN companies c ON c.id=j.company_id
+         WHERE ${inQueue}
+         ORDER BY (j.risk_level='tinggi') DESC, j.risk_checked_at DESC LIMIT 200`,
+      );
+      res.set("Cache-Control", "no-store");
+      res.json({ status: "success", data: { jobs: rows } });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+// Admin menandai lowongan sudah ditinjau. Labelnya tetap; yang berubah hanya antrean.
+router.put(
+  "/:id/risk-review",
+  verify,
+  identity,
+  roles("admin"),
+  async (req, res, next) => {
+    try {
+      const found = await pool.query(
+        `SELECT (${inQueue}) AS queued FROM jobs j WHERE j.id=$1`,
+        [req.params.id],
+      );
+      if (!found.rowCount) return fail(res, 404, "Lowongan tidak ditemukan");
+      if (!found.rows[0].queued)
+        return fail(res, 409, "Lowongan ini tidak sedang menunggu tinjauan");
+      await pool.query(
+        "UPDATE jobs SET risk_reviewed_at=NOW(), risk_reviewed_by=$2 WHERE id=$1",
+        [req.params.id, req.userId],
+      );
+      res.json({
+        status: "success",
+        message:
+          "Ditandai sudah ditinjau. Labelnya tetap tampil untuk pelamar.",
+      });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
 router.post(
   "/:id/reports",
   verify,

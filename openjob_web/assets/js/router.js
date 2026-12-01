@@ -36,11 +36,17 @@ async function route() {
           ),
           "account",
         );
-      else
+      else {
+        // Jumlah antrean ditampilkan di menu admin pada setiap halaman admin.
+        const flagged = (await api("/jobs/flagged")).jobs;
+        state.flaggedCount = flagged.length;
         html =
           parts[1] === "reports"
             ? await adminReports()
-            : await adminCategories();
+            : parts[1] === "flagged"
+              ? adminFlagged(flagged)
+              : await adminCategories();
+      }
     } else if (parts[0] === "employer" && state.user.role === "user")
       html = workspace(
         empty(

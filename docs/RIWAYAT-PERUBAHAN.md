@@ -258,3 +258,11 @@ Critique pertama memberi skor 24/40 (Acceptable). Perbaikannya:
 - **Data demo.** Perusahaan fiktif "Kilat Karier (contoh)" dengan satu lowongan Bahaya dan dua Perlu diperjelas. Labelnya tetap dihasilkan aturan pemeriksaan yang sama.
 
 Critique ulang setelah perbaikan putaran pertama memberi skor 27/40; perbaikan putaran kedua menjawab tiga temuan P1 dari critique itu, kecuali antrean lowongan yang ditandai otomatis untuk admin (butuh endpoint baru).
+
+## Antrean admin "Ditandai otomatis" — 2 Desember 2026
+
+- Menu admin baru **Ditandai otomatis**, berisi lowongan tayang berlabel Bahaya atau Perlu diperjelas dari pemeriksaan otomatis. Bahaya di atas, jumlahnya tampil di menu.
+- Tombol **Sudah ditinjau** mengeluarkan lowongan dari antrean tanpa mengubah labelnya. Lowongan kembali ke antrean bila diperiksa ulang dan labelnya masih sama.
+- Endpoint baru `GET /api/jobs/flagged` dan `PUT /api/jobs/:id/risk-review`, khusus admin.
+
+Database yang sudah ada perlu `npm run migrate` (migrasi `1794600000000_job_risk_review.js`, menambah dua kolom di tabel `jobs`).

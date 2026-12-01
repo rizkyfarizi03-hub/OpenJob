@@ -107,9 +107,17 @@ Pelamar bisa melengkapi profil di menu Profil Saya: judul singkat, tentang saya,
 
 ## Laporan lowongan
 
-Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Sedang. Admin melihat semua laporan di menu Laporan Lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan. Dari menu itu admin bisa menurunkan lowongan (`PUT /api/jobs/:id/moderation`): lowongan ditutup, alasannya tampil di halaman lowongan, dan perekrut tidak bisa membukanya kembali sampai admin memulihkannya.
+Pengguna yang sudah masuk bisa melaporkan lowongan dari halaman detail (`POST /api/jobs/:id/reports`), satu kali per lowongan, dengan alasan dari daftar tetap dan keterangan opsional. Tiga laporan atau lebih menaikkan lowongan menjadi Perlu diperjelas. Admin melihat semua laporan di menu Laporan lowongan (`GET /api/jobs/reports`); email pelapor tidak pernah ditampilkan. Dari menu itu admin bisa menurunkan lowongan (`PUT /api/jobs/:id/moderation`): lowongan ditutup, alasannya tampil di halaman lowongan, dan perekrut tidak bisa membukanya kembali sampai admin memulihkannya.
 
-Lowongan berlabel Bahaya tidak menerima lamaran. Lowongan berlabel Bahaya atau yang pernah dilaporkan tidak bisa dihapus pemiliknya, hanya ditutup, supaya laporan dan penilaian perusahaan tidak hilang. Di kartu lowongan, label hasil pemeriksaan hanya tampil untuk Bahaya dan Sedang.
+Lowongan berlabel Bahaya tidak menerima lamaran. Lowongan berlabel Bahaya atau yang pernah dilaporkan tidak bisa dihapus pemiliknya, hanya ditutup, supaya laporan dan penilaian perusahaan tidak hilang. Label hasil pemeriksaan (Tidak ada tanda bahaya, Perlu diperjelas, Bahaya) tampil sama di kartu dan halaman detail.
+
+## Antrean "Ditandai otomatis"
+
+Admin juga melihat lowongan yang diberi label Bahaya atau Perlu diperjelas oleh pemeriksaan otomatis, bukan hanya yang dilaporkan pengguna (`GET /api/jobs/flagged`). Isinya lowongan yang masih tayang dan belum diturunkan, dengan Bahaya selalu di atas, lengkap dengan alasan, sumber pemeriksaan, jumlah laporan, dan jumlah pelamar. Jumlahnya tampil di menu admin.
+
+- **Turunkan** memakai moderasi yang sama dengan laporan pengguna.
+- **Sudah ditinjau** (`PUT /api/jobs/:id/risk-review`) mengeluarkan lowongan dari antrean tanpa mengubah labelnya: pemeriksaan hanya bisa menaikkan risiko, tidak ada yang menurunkannya. Waktu dan admin yang meninjau disimpan di `jobs.risk_reviewed_at` dan `jobs.risk_reviewed_by`.
+- Lowongan yang diperiksa ulang setelah ditinjau, misalnya karena diedit perekrut atau mendapat laporan baru, kembali ke antrean bila labelnya masih Bahaya atau Perlu diperjelas.
 
 ## Aturan proses dan privasi
 

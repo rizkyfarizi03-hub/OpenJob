@@ -418,6 +418,15 @@ document.addEventListener("click", async (event) => {
       }
       reportForm(id);
     } else if (action === "moderate-job") moderateForm(id);
+    else if (action === "risk-review")
+      await confirmAction(
+        "Tandai sudah ditinjau?",
+        "Lowongan keluar dari antrean ini. Labelnya tetap tampil untuk pelamar, dan lowongan kembali ke antrean bila diperiksa ulang.",
+        async () => {
+          await send("/jobs/" + id + "/risk-review", "PUT");
+          toast("Ditandai sudah ditinjau");
+        },
+      );
     else if (action === "restore-job")
       await confirmAction(
         "Pulihkan lowongan?",
