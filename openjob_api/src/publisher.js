@@ -5,6 +5,7 @@ const {
   STATUS_QUEUE,
   RESET_QUEUE,
   VERIFY_QUEUE,
+  INVITE_QUEUE,
   connect,
 } = require("./rabbit");
 // An outbox keeps committed applications queued even if RabbitMQ is unavailable.
@@ -29,6 +30,12 @@ async function dispatch(sharedChannel) {
       "SELECT id FROM email_verification_requests WHERE published_at IS NULL AND notified_at IS NULL AND failed_at IS NULL AND used_at IS NULL AND invalidated_at IS NULL AND expires_at>NOW() AND next_attempt_at<=NOW() ORDER BY next_attempt_at FOR UPDATE SKIP LOCKED LIMIT 50",
     );
     const verificationRows = verification.rows;
+    const invitation = await db.query(
+      "SELECT id FROM invitation_outbox WHERE published_at IS NULL AND notified_at IS NULL AND failed_at IS NULL AND next_attempt_at<=NOW() ORDER BY next_attempt_at FOR UPDATE SKIP LOCKED LIMIT 50",
+    );
+    const invitationRows = invitation.rows;
+    if (invitationRows.length && !INVITE_QUEUE)
+      throw Error("Antrean undangan belum dikonfigurasi");
     if (statusRows.length && !STATUS_QUEUE)
       throw Error("Antrean status belum dikonfigurasi");
     if (resetRows.length && !RESET_QUEUE)
@@ -39,7 +46,8 @@ async function dispatch(sharedChannel) {
       rows.length > 0 ||
       statusRows.length > 0 ||
       resetRows.length > 0 ||
-      verificationRows.length > 0
+      verificationRows.length > 0 ||
+      invitationRows.length > 0
     ) {
       if (!channel) {
         connection = await connect();
@@ -55,6 +63,8 @@ async function dispatch(sharedChannel) {
           await channel.assertQueue(RESET_QUEUE, { durable: true });
         if (VERIFY_QUEUE && verificationRows.length)
           await channel.assertQueue(VERIFY_QUEUE, { durable: true });
+        if (INVITE_QUEUE && invitationRows.length)
+          await channel.assertQueue(INVITE_QUEUE, { durable: true });
       }
       for (const { application_id } of rows) {
         await new Promise((resolve, reject) =>
@@ -127,6 +137,24 @@ async function dispatch(sharedChannel) {
         );
         await db.query(
           "UPDATE email_verification_requests SET published_at=NOW() WHERE id=$1",
+          [id],
+        );
+      }
+      for (const { id } of invitationRows) {
+        await new Promise((resolve, reject) =>
+          channel.sendToQueue(
+            INVITE_QUEUE,
+            Buffer.from(JSON.stringify({ id })),
+            {
+              persistent: true,
+              contentType: "application/json",
+              messageId: id,
+            },
+            (e) => (e ? reject(e) : resolve()),
+          ),
+        );
+        await db.query(
+          "UPDATE invitation_outbox SET published_at=NOW() WHERE id=$1",
           [id],
         );
       }

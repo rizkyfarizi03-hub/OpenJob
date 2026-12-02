@@ -275,6 +275,12 @@ test("cari kandidat: akses, privasi, filter, dan pencocokan lowongan", async (t)
 
   const kirim = await undang(cidBudi, { job_id: job, message: pesan });
   assert.equal(kirim.code, 201);
+  // Undangan ikut dijadwalkan untuk email notifikasi.
+  const outbox = await sql(
+    "SELECT COUNT(*)::int AS n FROM invitation_outbox WHERE invitation_id=$1",
+    [kirim.body.data.id],
+  );
+  assert.equal(outbox.rows[0].n, 1);
   assert.equal((await undang(cidBudi, { job_id: job })).code, 409);
 
   // Pelamar melihat undangan dan jumlah yang belum dibaca.

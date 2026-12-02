@@ -4,6 +4,7 @@ const QUEUE = prefix + ".application.created";
 const STATUS_QUEUE = prefix + ".application.status_changed";
 const RESET_QUEUE = prefix + ".account.password_reset";
 const VERIFY_QUEUE = prefix + ".account.email_verification";
+const INVITE_QUEUE = prefix + ".candidate.invited";
 function url() {
   if (process.env.AMQP_URL) return process.env.AMQP_URL;
   if (!process.env.RABBITMQ_HOST)
@@ -15,4 +16,11 @@ async function connect() {
   connection.on("error", (e) => console.error("RabbitMQ:", e.message));
   return connection;
 }
-module.exports = { QUEUE, STATUS_QUEUE, RESET_QUEUE, VERIFY_QUEUE, connect };
+module.exports = {
+  QUEUE,
+  STATUS_QUEUE,
+  RESET_QUEUE,
+  VERIFY_QUEUE,
+  INVITE_QUEUE,
+  connect,
+};

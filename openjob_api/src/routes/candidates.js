@@ -243,18 +243,36 @@ router.post(
             INVITES_PER_DAY +
             " undangan per hari sudah tercapai. Coba lagi besok.",
         );
-      const { rows } = await pool.query(
-        `INSERT INTO candidate_invitations(id,company_id,job_id,user_id,invited_by,message)
-       VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (job_id,user_id) DO NOTHING RETURNING id`,
-        [
-          randomUUID(),
-          req.company.id,
-          job.id,
-          userId,
-          req.userId,
-          value.message,
-        ],
-      );
+      // Undangan dan email notifikasinya dicatat bersama: email tidak pernah
+      // terkirim untuk undangan yang gagal disimpan, dan sebaliknya.
+      const db = await pool.connect();
+      let rows;
+      try {
+        await db.query("BEGIN");
+        ({ rows } = await db.query(
+          `INSERT INTO candidate_invitations(id,company_id,job_id,user_id,invited_by,message)
+           VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (job_id,user_id) DO NOTHING RETURNING id`,
+          [
+            randomUUID(),
+            req.company.id,
+            job.id,
+            userId,
+            req.userId,
+            value.message,
+          ],
+        ));
+        if (rows.length)
+          await db.query(
+            "INSERT INTO invitation_outbox(id,invitation_id) VALUES($1,$2)",
+            [randomUUID(), rows[0].id],
+          );
+        await db.query("COMMIT");
+      } catch (e) {
+        await db.query("ROLLBACK").catch(() => {});
+        throw e;
+      } finally {
+        db.release();
+      }
       if (!rows.length)
         return fail(
           res,

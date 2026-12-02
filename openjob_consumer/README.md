@@ -42,3 +42,5 @@ Notifikasi menggunakan semantik *at-least-once*, bukan jaminan exactly-once: cra
 Antrean tambahan `openjob.account.email_verification` dan `openjob.account.email_verification.failed` memakai payload ID permintaan saja. Jalankan migrasi API `1793400000000_email_verification.js` sebelum menjalankan API/publisher/consumer versi ini. Konfigurasi memakai `PASSWORD_RESET_KEY` dan `WEB_BASE_URL` yang sama di API dan consumer; tujuan HMAC verifikasi berbeda dari reset password. Tautan berlaku 24 jam. Consumer melewati permintaan kedaluwarsa, dibatalkan, sudah dipakai, atau alamat yang sudah diverifikasi/berubah.
 
 Uji layanan lokal terbaru mencakup empat email contoh: lamaran, perubahan status, reset password, dan verifikasi email.
+
+Antrean `openjob.candidate.invited` dan `openjob.candidate.invited.failed` mengirim email undangan melamar ke pelamar. Payload hanya ID event di tabel `invitation_outbox` (migrasi API `1794900000000_invitation_outbox.js`). Tautan di email menuju halaman Undangan di `WEB_BASE_URL`. Undangan yang sudah ditolak atau dilamar sebelum email terkirim tidak dikirimi email.
