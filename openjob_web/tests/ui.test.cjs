@@ -300,6 +300,30 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.equal(text("#job-preview .salary"), "Rp5.000.000 – 8.000.000");
   visible.checked = false;
   visible.dispatchEvent(new w.Event("change", { bubbles: true }));
+  // Pemeriksaan sebelum terbit mengikuti isian, menunjukkan kalimat pemicunya.
+  await until(
+    () => text("#risk-check").includes("Perlu diperjelas"),
+    "deskripsi singkat ditandai",
+  );
+  fill(
+    "#description",
+    "Mengelola konten media sosial perusahaan setiap minggu. Peserta wajib membayar biaya pelatihan Rp300.000 sebelum mulai.",
+  );
+  await until(() => text("#risk-check").includes("Bahaya"), "pemicu bahaya");
+  assert.ok(
+    $("#risk-check q").textContent.includes("membayar biaya pelatihan"),
+  );
+  assert.ok(text("#risk-check").includes("tetap bisa diterbitkan"));
+  fill(
+    "#description",
+    "Mengelola konten media sosial perusahaan setiap minggu, membuat jadwal unggahan, dan membalas komentar pengikut.",
+  );
+  await until(
+    () => text("#risk-check").includes("Tidak ada tanda bahaya"),
+    "bersih",
+  );
+  fill("#description", "Deskripsi uji");
+  ok("risk check before publishing");
   $("[data-form=job]").requestSubmit();
   await until(
     () => w.location.hash === "#/employer/jobs" && $("table") && !$(".loading"),

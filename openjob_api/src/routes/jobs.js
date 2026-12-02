@@ -8,6 +8,7 @@ const scope = require("../cacheScope");
 const jobRisk = require("../ai/periksaLowongan");
 const { readProfile } = require("../applicantProfile");
 const { scoreJob } = require("../recommend");
+const { higher } = require("../ai/tingkat");
 const employer = [verify, identity, roles("employer", "admin")];
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
@@ -266,6 +267,38 @@ router.post(
 );
 router.get("/", list);
 router.get("/company/:companyId", list);
+// Pratinjau label untuk perekrut saat menulis lowongan, sebelum terbit. Memakai
+// aturan yang sama dengan pemeriksaan setelah terbit, tanpa Gemini supaya cepat
+// dan tidak menghabiskan kuota. Lowongan tetap boleh diterbitkan apa pun hasilnya.
+router.post(
+  "/risk-preview",
+  verify,
+  identity,
+  roles("employer"),
+  async (req, res) => {
+    const { error, value } = Joi.object({
+      title: Joi.string().max(255).allow("").default(""),
+      description: Joi.string().max(20000).allow("").default(""),
+      experience_level: Joi.string().max(20).allow(""),
+      salary_max: Joi.number().integer().min(0).max(2147483647).allow(null),
+    })
+      .unknown(true)
+      .validate(req.body);
+    if (error)
+      return fail(res, 400, "Isi lowongan terlalu panjang untuk diperiksa");
+    const text = jobRisk.rules(value.title + "\n" + value.description);
+    const fields = jobRisk.fieldRules(value);
+    res.json({
+      status: "success",
+      data: {
+        level: higher(text.level, fields.level),
+        reasons: [...text.reasons, ...fields.reasons],
+        matches: text.matches,
+      },
+    });
+  },
+);
+
 // Rekomendasi untuk pelamar. Hanya lowongan tayang yang sudah diperiksa tanpa
 // tanda bahaya, dari perusahaan tanpa tanda bahaya, dan belum dilamar.
 // Lowongan Perlu diperjelas tidak direkomendasikan, tapi tetap bisa dicari.

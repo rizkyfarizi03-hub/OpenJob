@@ -2946,3 +2946,46 @@ button.text-link {
     width: 100%;
   }
 }
+/* Pemeriksaan sebelum terbit, di bawah pratinjau kartu. */
+.risk-check {
+  margin-top: 18px;
+  padding: 18px;
+}
+.risk-check .risk-check-title {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.risk-check-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+.risk-check-label.risk {
+  color: #7a2d18;
+}
+.risk-check-label.warn {
+  color: #5c4a0e;
+}
+.risk-check-label.safe {
+  color: #2e5a52;
+}
+.risk-check-reasons {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.risk-check-reasons li + li {
+  margin-top: 8px;
+}
+.risk-check-reasons q {
+  display: block;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff7e3;
+  color: var(--ink);
+  font-style: normal;
+}

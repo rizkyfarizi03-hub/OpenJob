@@ -688,7 +688,14 @@ for (const type of ["input", "change"])
     const form = e.target.closest?.("[data-form=job]"),
       preview = $("#job-preview");
     if (form && preview) preview.innerHTML = jobPreview(readJobForm(form));
+    if (form) scheduleRiskCheck(form);
   });
+// Pemeriksaan sebelum terbit berjalan setelah perekrut berhenti mengetik sebentar.
+let riskCheckTimer;
+function scheduleRiskCheck(form) {
+  clearTimeout(riskCheckTimer);
+  riskCheckTimer = setTimeout(() => checkJobRisk(form), 600);
+}
 // Kolom gaji: pemisah ribuan saat mengetik, plus peringatan untuk angka yang janggal.
 document.addEventListener("input", (e) => {
   const el = e.target;

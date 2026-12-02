@@ -173,6 +173,60 @@ function readJobForm(form) {
   data.is_salary_visible = $("[name=is_salary_visible]", form).checked;
   return data;
 }
+// Pemeriksaan sebelum terbit: label dan kalimat pemicunya dari aturan yang sama
+// dengan pemeriksaan setelah terbit (tanpa AI).
+function riskCheckHtml(r) {
+  if (!r)
+    return '<p class="muted tiny">Mulai menulis judul dan deskripsi untuk melihat hasil pemeriksaan.</p>';
+  const label = RISK_LABELS[r.level];
+  const quoted = new Set(r.matches.map((m) => m.reason));
+  const items = [
+    ...r.matches.map(
+      (m) => "<li>" + esc(m.reason) + "<q>" + esc(m.excerpt) + "</q></li>",
+    ),
+    ...r.reasons
+      .filter((x) => !quoted.has(x))
+      .map((x) => "<li>" + esc(x) + "</li>"),
+  ];
+  return (
+    '<p class="risk-check-label ' +
+    label[1] +
+    '">' +
+    sign(label[1]) +
+    esc(label[0]) +
+    "</p>" +
+    (items.length
+      ? '<ul class="risk-check-reasons">' + items.join("") + "</ul>"
+      : '<p class="tiny">Aturan kata kunci tidak menemukan tanda penipuan.</p>') +
+    '<p class="muted tiny">Pemeriksaan AI berjalan setelah lowongan terbit dan bisa menambah catatan. Lowongan tetap bisa diterbitkan; labelnya tampil untuk pelamar.</p>'
+  );
+}
+let riskCheckRun = 0;
+async function checkJobRisk(form) {
+  const box = $("#risk-check");
+  if (!box) return;
+  const data = readJobForm(form);
+  if (!data.title.trim() && !data.description.trim()) {
+    box.innerHTML = riskCheckHtml(null);
+    return;
+  }
+  const run = ++riskCheckRun;
+  try {
+    const r = await send("/jobs/risk-preview", "POST", {
+      title: data.title,
+      description: data.description,
+      experience_level: data.experience_level,
+      salary_max: data.salary_max,
+    });
+    // Abaikan hasil lama yang datang setelah hasil yang lebih baru.
+    if (run === riskCheckRun && box.isConnected)
+      box.innerHTML = riskCheckHtml(r);
+  } catch {
+    if (run === riskCheckRun && box.isConnected)
+      box.innerHTML =
+        '<p class="muted tiny">Pemeriksaan belum bisa dijalankan. Coba lagi sebentar.</p>';
+  }
+}
 // Halaman pasang/edit lowongan: form di kiri, pratinjau kartu di kanan.
 async function jobPage(id) {
   const [mine, owned] = await Promise.all([
@@ -205,6 +259,12 @@ async function jobPage(id) {
       "employer/jobs",
       true,
     );
+  // Lowongan yang diedit langsung diperiksa begitu halamannya tampil.
+  if (id)
+    setTimeout(() => {
+      const form = $("[data-form=job]");
+      if (form) checkJobRisk(form);
+    }, 0);
   const initial = {
     job_type: "full-time",
     experience_level: "junior",
@@ -223,7 +283,9 @@ async function jobPage(id) {
       jobForm(id, initial) +
       '</section><aside class="job-preview" aria-label="Pratinjau lowongan"><p class="sidebar-label">Pratinjau</p><div id="job-preview" inert>' +
       jobPreview(initial) +
-      '</div><p class="tiny muted">Begini lowongan tampil di hasil pencarian.</p></aside></div>',
+      '</div><p class="tiny muted">Begini lowongan tampil di hasil pencarian.</p><section class="panel risk-check" aria-labelledby="risk-check-title"><h2 class="risk-check-title" id="risk-check-title">Pemeriksaan sebelum terbit</h2><div id="risk-check" aria-live="polite">' +
+      riskCheckHtml(null) +
+      "</div></section></aside></div>",
     "employer/jobs",
     true,
   );

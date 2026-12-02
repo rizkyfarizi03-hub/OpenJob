@@ -83,16 +83,57 @@ const NEGATION = new RegExp(
   "g",
 );
 
+// Potongan kalimat asli di sekitar posisi [start, end), maksimal ±60 karakter,
+// dipotong di batas kalimat atau kata supaya mudah dibaca perekrut.
+const CONTEXT = 60;
+function excerpt(original, start, end) {
+  let from = Math.max(0, start - CONTEXT);
+  let to = Math.min(original.length, end + CONTEXT);
+  const head = original.slice(from, start);
+  const stop = Math.max(head.lastIndexOf(". "), head.lastIndexOf("\n"));
+  let prefix = "";
+  if (stop >= 0) from += stop + 1;
+  else if (from > 0) {
+    from += Math.max(0, head.indexOf(" ") + 1);
+    prefix = "…";
+  }
+  const tail = original.slice(end, to);
+  // Titik di dalam angka (Rp150.000, 08.00) bukan akhir kalimat.
+  const next = tail.search(/[.!?](\s|$)|\n/);
+  let suffix = "";
+  if (next >= 0) to = end + next + 1;
+  else if (to < original.length) {
+    const space = tail.lastIndexOf(" ");
+    if (space > 0) to = end + space;
+    suffix = "…";
+  }
+  return prefix + original.slice(from, to).trim() + suffix;
+}
+
+// matches berisi aturan yang terpicu beserta potongan kalimatnya, untuk
+// pratinjau sebelum lowongan terbit.
 function rules(text) {
-  const clean = String(text).toLowerCase().replace(NEGATION, " ");
+  const original = String(text);
+  // Frasa penyangkalan diganti spasi sepanjang aslinya, supaya posisi temuan
+  // tetap sama dengan teks asli.
+  const clean = original
+    .toLowerCase()
+    .replace(NEGATION, (m) => " ".repeat(m.length));
   let level = "rendah";
   const reasons = [];
-  for (const [ruleLevel, reason, pattern] of RULES)
-    if (pattern.test(clean)) {
-      level = higher(level, ruleLevel);
-      reasons.push(reason);
-    }
-  return { level, reasons };
+  const matches = [];
+  for (const [ruleLevel, reason, pattern] of RULES) {
+    const found = pattern.exec(clean);
+    if (!found) continue;
+    level = higher(level, ruleLevel);
+    reasons.push(reason);
+    matches.push({
+      level: ruleLevel,
+      reason,
+      excerpt: excerpt(original, found.index, found.index + found[0].length),
+    });
+  }
+  return { level, reasons, matches };
 }
 
 // Aturan dari isian lowongan, bukan dari kata kunci.
