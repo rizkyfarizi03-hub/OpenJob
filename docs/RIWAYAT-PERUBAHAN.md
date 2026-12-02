@@ -293,3 +293,14 @@ Database yang sudah ada perlu `npm run migrate` (migrasi `1794700000000_open_to_
 - Data demo: Orbit Labs (perusahaan akun perekrut demo) kini terverifikasi, dua dari tiga pelamar contoh Open to Work, dan pelamar demo punya satu undangan.
 
 Database yang sudah ada perlu `npm run migrate` (migrasi `1794800000000_candidate_search.js`: kolom `applicant_profiles.candidate_id`, tabel `candidate_invitations` dan `candidate_shortlists`).
+
+## Pemeriksaan sebelum terbit, email undangan, dan perbaikan kecil — 2 Desember 2026
+
+- **Pemeriksaan sebelum terbit**: panel di form lowongan menunjukkan label dan kalimat pemicunya saat perekrut mengetik. Endpoint baru `POST /api/jobs/risk-preview` (khusus perekrut, tanpa Gemini). `rules()` kini juga mengembalikan potongan kalimat asli (`matches`).
+- **Email undangan melamar** lewat outbox dan antrean `openjob.candidate.invited`. Undangan yang sudah dijawab tidak dikirimi email.
+- **Filter "Hanya tampilkan lowongan tanpa tanda bahaya"** di pencarian (`hide_flagged=1`).
+- Timeline lamaran: perubahan dengan waktu yang sama diurutkan menurut tahap.
+- Tautan header, logo, dan footer setinggi 44px di HP.
+- Mode gelap dan feed portofolio dicoret dari rencana.
+
+Database yang sudah ada perlu `npm run migrate` (migrasi `1794900000000_invitation_outbox.js`). Consumer perlu dijalankan ulang supaya mendengarkan antrean baru.

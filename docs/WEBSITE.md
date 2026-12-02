@@ -84,9 +84,13 @@ Setiap lowongan yang dibuat atau diubah isinya diperiksa di belakang layar oleh 
 
 Tingkat akhir adalah yang tertinggi dari semua lapisan, sehingga teks lowongan tidak bisa menurunkan hasil aturan (prompt injection). Bila Gemini gagal atau jawabannya tidak sesuai format, hanya hasil aturan yang disimpan. Hasilnya tersimpan di kolom `risk_level`, `risk_reasons`, `risk_source`, dan `risk_checked_at` pada tabel `jobs`.
 
-Di tampilan, tiga labelnya adalah **Bahaya**, **Sedang**, dan **Tidak ada tanda bahaya**. Label terendah sengaja tidak berbunyi "aman", karena sistem hanya menilai tanda yang terlihat. Setiap halaman lowongan selalu menampilkan ajakan mencocokkan lowongan dengan situs dan email resmi perusahaan. Lowongan tidak disembunyikan otomatis. Pengujian tidak pernah memanggil Gemini sungguhan.
+Di tampilan, tiga labelnya adalah **Bahaya**, **Perlu diperjelas**, dan **Tidak ada tanda bahaya**. Label terendah sengaja tidak berbunyi "aman", karena sistem hanya menilai tanda yang terlihat. Setiap halaman lowongan selalu menampilkan ajakan mencocokkan lowongan dengan situs dan email resmi perusahaan. Lowongan tidak disembunyikan otomatis, tetapi pencari kerja bisa mencentang "Hanya tampilkan lowongan tanpa tanda bahaya" di filter (`GET /api/jobs?hide_flagged=1`). Pengujian tidak pernah memanggil Gemini sungguhan.
 
 Pada tier gratis Gemini, teks yang dikirim dapat dipakai Google untuk meningkatkan layanannya, jadi jangan pakai tier gratis untuk data yang sensitif.
+
+### Pemeriksaan sebelum terbit
+
+Di form pasang dan edit lowongan, panel **Pemeriksaan sebelum terbit** menampilkan label yang akan didapat lowongan beserta potongan kalimat yang memicunya, diperbarui sekitar 0,6 detik setelah perekrut berhenti mengetik. Panel memanggil `POST /api/jobs/risk-preview` (khusus perekrut, isi `{ title, description, experience_level, salary_max }`), yang memakai aturan kata kunci dan aturan isian yang sama dengan pemeriksaan setelah terbit, tanpa Gemini. Hasilnya `{ level, reasons, matches }`; `matches` berisi `{ level, reason, excerpt }` dari teks asli. Lowongan tetap bisa diterbitkan apa pun hasilnya, dan pemeriksaan AI berjalan setelah terbit.
 
 ## Profil perusahaan dan penilaiannya
 
@@ -145,7 +149,7 @@ Perekrut punya menu **Cari kandidat** dan **Shortlist**; pelamar punya menu **Un
 | `GET /api/invitations/count` | pelamar | `{ unseen }` |
 | `PUT /api/invitations/:id` | pelamar | `{ "status": "declined" }` |
 
-Email notifikasi undangan belum ada; undangan tampil di dalam situs.
+Setiap undangan juga dikirim lewat email ke pelamar (tabel `invitation_outbox`, antrean `openjob.candidate.invited`), berisi perusahaan, posisi, pesan perekrut, tautan ke halaman Undangan, dan peringatan bahwa OpenJob tidak pernah meminta biaya. Undangan yang sudah ditolak atau dilamar sebelum email terkirim tidak dikirimi email.
 
 ## Laporan lowongan
 
