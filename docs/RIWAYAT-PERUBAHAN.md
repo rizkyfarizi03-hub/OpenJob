@@ -304,3 +304,10 @@ Database yang sudah ada perlu `npm run migrate` (migrasi `1794800000000_candidat
 - Mode gelap dan feed portofolio dicoret dari rencana.
 
 Database yang sudah ada perlu `npm run migrate` (migrasi `1794900000000_invitation_outbox.js`). Consumer perlu dijalankan ulang supaya mendengarkan antrean baru.
+
+## Persiapan deploy — 2 Desember 2026
+
+- Folder `deploy/`: Dockerfile API (sekaligus website dan migrasi) dan consumer, `docker-compose.yml` (PostgreSQL 16, RabbitMQ 4, Redis 7, API, consumer, Caddy), `Caddyfile` untuk HTTPS otomatis, `.env.example` khusus server, `backup.sh` dan `restore.sh`, serta panduan `DEPLOY.md`.
+- Susunan target tanpa biaya: AWS EC2 `t4g.small` dari kredit Free plan, alamat DuckDNS, email lewat Gmail App Password. CV disimpan di database (`OPENJOB_DOCUMENT_STORAGE=database`), migrasi berjalan otomatis setiap tumpukan dinyalakan, dan hanya port 80/443 yang terbuka.
+- `.dockerignore` di folder utama; `deploy/.env` dan `deploy/backups/` diabaikan git.
+- Tidak ada perubahan kode aplikasi atau migrasi database.

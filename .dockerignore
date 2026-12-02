@@ -1,0 +1,14 @@
+# Hanya kode yang dibutuhkan image; rahasia, data lokal, dan tes tidak ikut.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/uploads
+**/tests
+openjob_api/dev
+deploy/backups
+.git
+.github
+.impeccable
+docs
+*.zip

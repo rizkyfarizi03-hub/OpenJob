@@ -1,0 +1,14 @@
+# Caddy mengurus HTTPS (sertifikat Let's Encrypt gratis, diperpanjang otomatis)
+# lalu meneruskan semua permintaan ke API. DOMAIN diambil dari deploy/.env.
+{$DOMAIN} {
+	encode gzip
+	# Batas ukuran unggahan sedikit di atas batas CV di API.
+	request_body {
+		max_size 10MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy api:3000
+}

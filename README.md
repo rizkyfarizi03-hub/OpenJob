@@ -110,6 +110,10 @@ Buka alamat API, misalnya `http://127.0.0.1:3000/`: halaman website dilayani ole
 
 Daftar akun pelamar/perekrut lewat website, verifikasi email, lalu coba alur yang sesuai. Di aplikasi biasa tidak ada password atau akun demo bawaan. Jalankan kembali kedua proses setelah kode atau konfigurasi berubah.
 
+## Deploy ke server
+
+Folder [`deploy/`](deploy/) berisi semua yang dibutuhkan untuk menjalankan OpenJob di satu server dengan Docker Compose: PostgreSQL, RabbitMQ, Redis, API, consumer email, dan Caddy untuk HTTPS otomatis. CV dan logo disimpan di database sehingga satu backup harian mencakup semua data. Panduan langkah demi langkah (AWS EC2, DuckDNS, Gmail) ada di [deploy/DEPLOY.md](deploy/DEPLOY.md).
+
 ## Pengujian
 
 ```powershell

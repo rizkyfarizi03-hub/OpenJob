@@ -1,0 +1,126 @@
+# OpenJob di satu server: PostgreSQL, RabbitMQ, Redis, API (+ website), consumer
+# email, dan Caddy untuk HTTPS. Semua rahasia ada di deploy/.env (lihat .env.example).
+#
+#   cd deploy
+#   docker compose up -d --build
+#
+# Hanya Caddy yang membuka port ke internet (80 dan 443). Database, RabbitMQ, Redis,
+# dan API hanya bisa dijangkau dari dalam jaringan Docker ini.
+
+x-app-env: &app-env
+  # Nilai di bawah ini menimpa deploy/.env karena sudah pasti untuk susunan ini.
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: "3000"
+  TRUST_PROXY: "1"
+  DATABASE_URL: postgres://openjob:${POSTGRES_PASSWORD}@postgres:5432/openjob
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: openjob
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  # CV disimpan di database, jadi satu backup database sudah mencakup semuanya.
+  OPENJOB_DOCUMENT_STORAGE: database
+  WEB_BASE_URL: https://${DOMAIN}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: openjob
+      POSTGRES_DB: openjob
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openjob -d openjob"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: openjob
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD wajib diisi di deploy/.env}
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Hanya cache: tidak disimpan ke disk, dibatasi 64 MB.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+
+  # Menjalankan migrasi database sekali setiap kali tumpukan dinyalakan, lalu berhenti.
+  migrate:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: openjob-api
+    command: ["npx", "node-pg-migrate", "up"]
+    environment:
+      DATABASE_URL: postgres://openjob:${POSTGRES_PASSWORD}@postgres:5432/openjob
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: openjob-api
+    restart: unless-stopped
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  consumer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.consumer
+    image: openjob-consumer
+    restart: unless-stopped
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN wajib diisi di deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  rabbitmq:
+  caddy_data:
+  caddy_config:
