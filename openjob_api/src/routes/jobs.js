@@ -81,6 +81,8 @@ async function list(req, res, next) {
       // Lowongan yang dipublikasikan dalam N hari terakhir.
       posted: Joi.string().valid("1", "7", "30").allow(""),
       min_salary: Joi.number().integer().min(0).max(2147483647),
+      // Hanya lowongan berlabel "Tidak ada tanda bahaya".
+      hide_flagged: Joi.string().valid("1").allow(""),
       sort: Joi.string().valid("newest", "salary").default("newest"),
       page: Joi.number().integer().min(1).max(100000).default(1),
       limit: Joi.number().integer().min(1).max(50).default(12),
@@ -96,6 +98,7 @@ async function list(req, res, next) {
     if (q["company-name"]) add("c.name ILIKE ?", `%${q["company-name"]}%`);
     if (q.location) add("j.location_city ILIKE ?", `%${q.location}%`);
     if (q.status !== "all") add("j.status = ?", q.status);
+    if (q.hide_flagged) where.push("j.risk_level = 'rendah'");
     // Gaji tersembunyi tidak ikut cocok, supaya nominalnya tidak bisa ditebak lewat filter.
     if (q.min_salary)
       add(

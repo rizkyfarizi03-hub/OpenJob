@@ -423,6 +423,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     text(".results-head").startsWith(above + " lowongan"),
     text(".results-head"),
   );
+  // Sembunyikan lowongan berlabel: hanya rambu "Tidak ada tanda bahaya" yang tampil.
+  await go("#/jobs");
+  const hide = $("[data-form=filters] [name=hide_flagged]");
+  assert.ok(hide, "kotak centang filter berlabel");
+  hide.checked = true;
+  $("[data-form=filters]").requestSubmit();
+  await until(
+    () => w.location.hash.includes("hide_flagged=1") && !$(".loading"),
+    "hide flagged filter",
+  );
+  await sleep(200);
+  assert.ok($$(".job-list .job-card").length > 0);
+  assert.equal(
+    $$(".job-list .sign-tag.risk, .job-list .sign-tag.warn").length,
+    0,
+  );
+  assert.ok(text(".active-filters").includes("Tanpa label"));
+  assert.ok($("[data-form=filters] [name=hide_flagged]").checked);
+  ok("hide flagged jobs");
   // Pelamar melaporkan lowongan, dan melihat website serta email resmi perusahaan.
   await go("#/jobs/demo-job-1");
   assert.ok(

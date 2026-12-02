@@ -2989,3 +2989,21 @@ button.text-link {
   color: var(--ink);
   font-style: normal;
 }
+.filter-panel .hide-flagged {
+  margin: 4px 0 16px;
+}
+/* Tautan header dan footer: target sentuh minimal 44px di HP. */
+@media (max-width: 760px) {
+  .nav .brand,
+  .nav-links a,
+  .nav-actions a,
+  .nav-actions .text-link,
+  footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  footer nav {
+    gap: 0 24px;
+  }
+}

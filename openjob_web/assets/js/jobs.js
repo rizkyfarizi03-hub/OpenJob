@@ -437,6 +437,7 @@ function activeFilters(params) {
     ["experience_level", label],
     ["min_salary", (v) => "Gaji min. Rp" + currency(v)],
     ["posted", (v) => postedLabels[v] || v],
+    ["hide_flagged", () => "Tanpa label Bahaya/Perlu diperjelas"],
   ].filter(([k]) => params.get(k));
   if (!shown.length) return "";
   const without = (keys) => {
@@ -564,6 +565,9 @@ async function listing(params) {
       params.get("posted"),
       "Semua waktu",
     ) +
+    '<label class="check hide-flagged"><input type="checkbox" name="hide_flagged" value="1" ' +
+    (params.get("hide_flagged") ? "checked" : "") +
+    "> Hanya tampilkan lowongan tanpa tanda bahaya</label>" +
     '<button class="btn full">Terapkan filter</button></form></aside><section>' +
     riskKey +
     '<div class="results-head"><h2>' +
