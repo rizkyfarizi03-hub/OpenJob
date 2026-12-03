@@ -311,3 +311,19 @@ Database yang sudah ada perlu `npm run migrate` (migrasi `1794900000000_invitati
 - Susunan target tanpa biaya: AWS EC2 `t4g.small` dari kredit Free plan, alamat DuckDNS, email lewat Gmail App Password. CV disimpan di database (`OPENJOB_DOCUMENT_STORAGE=database`), migrasi berjalan otomatis setiap tumpukan dinyalakan, dan hanya port 80/443 yang terbuka.
 - `.dockerignore` di folder utama; `deploy/.env` dan `deploy/backups/` diabaikan git.
 - Tidak ada perubahan kode aplikasi atau migrasi database.
+
+## Perbaikan keamanan dari pemindaian Claude Security — 3 Desember 2026
+
+Pemindaian 2 Desember 2026 (commit `2f9df18`) menemukan 17 celah. Semua ditutup kecuali satu yang diterima sebagai risiko. Setiap perbaikan diawali tes yang membuktikan celahnya.
+
+- **Login dan CV** (F4, F5, F8, F9, F11): percobaan login dan unggahan dihitung sebelum menunggu database, pembatas percobaan dipindah ke `src/rateLimiter.js` dengan ukuran terbatas, login tidak memegang koneksi saat memeriksa password, unggah CV butuh email terverifikasi, dan ada batas total penyimpanan CV.
+- **Laporan** (F2, F3, F6): perusahaan dinilai dari jumlah pelapor berbeda, dan admin bisa menolak laporan (tombol "Tolak laporan").
+- **Gemini** (F10, F12, F14, F15): hasil untuk isi yang sama dipakai ulang, ada batas per lowongan/perusahaan dan per situs, label Gemini tidak bisa dihapus dengan menghabiskan jatah, dan label aturan dihitung langsung saat lowongan disimpan.
+- **Email, undangan, admin** (F7, F13, F16, F17): batas email verifikasi per akun, batas undangan yang tidak pulih saat lowongan dihapus, judul dan nama perusahaan tanpa tautan dan selalu satu baris di email, serta verifikasi email admin harus oleh akunnya sendiri.
+- **Diterima sebagai risiko** (F1): halaman daftar tetap memberi tahu bila email sudah terdaftar; detailnya di [WEBSITE.md](WEBSITE.md#batas-pemakaian-dan-keamanan).
+
+Perubahan perilaku: pelamar perlu memverifikasi email sebelum mengunggah CV.
+
+Database yang sudah ada perlu `npm run migrate` (migrasi `1795000000000_report_dismissal.js` dan `1795100000000_invitation_log.js`). Di server, service `migrate` menjalankannya otomatis. Variabel baru yang opsional: `OPENJOB_DOCUMENT_TOTAL_LIMIT_BYTES` dan `OPENJOB_AI_PER_HOUR`.
+
+Pengujian: 78 tes API, 13 tes consumer, dan seluruh tes UI lulus.

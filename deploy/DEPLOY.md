@@ -42,7 +42,7 @@ Buat key baru di Google AI Studio khusus untuk server. Key lama dari laptop jang
 
 ## 2. Membuat server EC2
 
-Di console AWS (https://console.aws.amazon.com), pilih region **Asia Pacific (Singapore) ap-southeast-1** di pojok kanan atas, lalu buka **EC2 → Launch instance**:
+Di console AWS (https://console.aws.amazon.com), pilih region **Asia Pacific (Sydney) ap-southeast-2** di pojok kanan atas (Free plan hanya mengizinkan satu region; jangan klik "Aktifkan fitur tingkat lanjut", itu upgrade ke Paid plan), lalu buka **EC2 → Launch instance**:
 
 | Isian | Nilai |
 | --- | --- |
@@ -170,7 +170,7 @@ Keluar dari log dengan `Ctrl+C` (layanan tetap jalan).
 
 ## 7. Cek setelah online
 
-1. **Daftar** dengan email yang ada di `ADMIN_EMAILS`, lalu buka Gmail dan klik tautan verifikasi. Setelah verifikasi dan masuk ulang, menu admin muncul.
+1. **Segera daftar** dengan email yang ada di `ADMIN_EMAILS`, sebelum alamat situs dibagikan ke siapa pun. Email terdaftar hanya bisa dipakai satu akun, jadi tidak ada orang lain yang bisa mendaftar lebih dulu dengan email admin Anda. Tetap masuk di browser yang sama, lalu buka tautan verifikasi dari Gmail **di browser itu**: email admin hanya bisa diverifikasi oleh akunnya sendiri yang sedang masuk. Setelah itu menu admin muncul.
 2. **Lupa password**: coba dengan email Anda; email reset harus masuk dalam beberapa detik.
 3. **Akun perekrut**: daftar dengan email lain, buat profil perusahaan, pasang satu lowongan, dan lihat panel pemeriksaan sebelum terbit.
 4. **Akun pelamar**: unggah CV PDF, lalu lamar lowongan tadi. Perekrut harus menerima email lamaran baru.
