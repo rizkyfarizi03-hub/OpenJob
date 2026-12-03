@@ -5,58 +5,50 @@ const jwt = require("jsonwebtoken");
 const { randomUUID } = require("crypto");
 const pool = require("../database");
 const { hash, tokens } = require("../sessions");
+const { createLimiter, clientKey } = require("../rateLimiter");
 const router = express.Router();
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 const password = Joi.string().custom((v, h) =>
   Buffer.byteLength(v, "utf8") <= 72 ? v : h.error("string.max", { limit: 72 }),
 );
-const attempts = new Map();
+const attempts = createLimiter();
+const LOGIN_WINDOW = 15 * 60 * 1000;
 router.post("/", async (req, res, next) => {
   const { error, value } = Joi.object({
     email: Joi.string().trim().lowercase().email().required(),
     password: password.required(),
   }).validate(req.body);
   if (error) return fail(res, 400, error.message);
-  // Hanya login gagal yang dihitung: per pasangan IP dan email (menebak password satu
-  // akun), dan per IP (mencoba banyak akun sekaligus).
-  const now = Date.now();
-  for (const [k, v] of attempts) if (v.until <= now) attempts.delete(k);
+  // Batas per pasangan pengunjung dan email (menebak password satu akun) dan per
+  // pengunjung (mencoba banyak akun). Percobaan dipesan sebelum password diperiksa,
+  // supaya permintaan serentak tidak lolos bersamaan; pesanan dibatalkan bila
+  // login berhasil, jadi hanya login gagal yang tersisa di hitungan.
+  const who = clientKey(req.ip);
   const keys = [
-    ["account:" + req.ip + ":" + value.email, 10],
-    ["ip:" + req.ip, 50],
+    ["account:" + who + ":" + value.email, 10],
+    ["ip:" + who, 50],
   ];
-  const blocked = keys
-    .map(([key, limit]) => [attempts.get(key), limit])
-    .find(([entry, limit]) => entry && entry.count >= limit);
+  const blocked = keys.find(([key, limit]) => attempts.count(key) >= limit);
   if (blocked) {
-    res.set("Retry-After", String(Math.ceil((blocked[0].until - now) / 1000)));
+    res.set("Retry-After", String(attempts.retryAfter(blocked[0])));
     return fail(res, 429, "Terlalu banyak percobaan masuk. Coba lagi nanti.");
   }
-  const failed = () => {
-    for (const [key] of keys) {
-      const entry = attempts.get(key) || {
-        count: 0,
-        until: Date.now() + 15 * 60 * 1000,
-      };
-      entry.count++;
-      attempts.set(key, entry);
-    }
-  };
+  const reserved = keys.map(([key]) => attempts.reserve(key, LOGIN_WINDOW));
+  const forgive = () => reserved.forEach((r) => r.release());
   let client;
   try {
-    client = await pool.connect();
-    await client.query("BEGIN");
-    const result = await client.query(
-      "SELECT * FROM users WHERE lower(trim(email))=$1 FOR UPDATE",
+    // Password diperiksa tanpa memegang koneksi database atau kunci baris.
+    const result = await pool.query(
+      "SELECT id,password_hash FROM users WHERE lower(trim(email))=$1",
       [value.email],
     );
     const user = result.rows[0];
-    if (!user || !(await bcrypt.compare(value.password, user.password_hash))) {
-      failed();
-      await client.query("ROLLBACK");
+    if (!user || !(await bcrypt.compare(value.password, user.password_hash)))
       return fail(res, 401, "Email atau password salah");
-    }
+    forgive();
+    client = await pool.connect();
+    await client.query("BEGIN");
     const sid = randomUUID(),
       expiresAt = new Date(Date.now() + 7 * 86400000),
       data = tokens(user.id, sid, expiresAt);
@@ -71,7 +63,8 @@ router.post("/", async (req, res, next) => {
     await client.query("COMMIT");
     return res.json({ status: "success", data });
   } catch (e) {
-    if (client) await client.query("ROLLBACK");
+    forgive();
+    if (client) await client.query("ROLLBACK").catch(() => {});
     next(e);
   } finally {
     client?.release();

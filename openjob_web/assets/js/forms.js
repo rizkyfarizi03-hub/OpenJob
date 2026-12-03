@@ -377,7 +377,7 @@ async function apply(id) {
   if (!state.user.email_verified_at) {
     showDialog(
       "Verifikasi email terlebih dahulu",
-      "<p>Anda bisa menyiapkan CV sekarang. Verifikasi email diperlukan sebelum mengirim lamaran.</p>" +
+      "<p>Verifikasi email diperlukan sebelum mengunggah CV dan mengirim lamaran.</p>" +
         link("#/verify-email", "Verifikasi email"),
     );
     return;

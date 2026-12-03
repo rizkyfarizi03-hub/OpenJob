@@ -20,6 +20,10 @@ test("CV: batas jumlah per akun, batas unggah per jam, dan nama file non-ASCII",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: "Pelamar CV", email, password }),
   });
+  await sandbox.pool.query(
+    "UPDATE users SET email_verified_at=NOW() WHERE lower(email)=$1",
+    [email],
+  );
   const token = (
     await (
       await fetch(base + "/authentications", {

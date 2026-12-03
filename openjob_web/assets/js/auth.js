@@ -179,7 +179,7 @@ function verificationNotice() {
   return (
     '<div class="notice warn" role="status"><strong>Email belum diverifikasi.</strong> ' +
     (state.user.role === "user"
-      ? "Anda sudah bisa mengunggah CV. Verifikasi diperlukan sebelum mengirim lamaran. "
+      ? "Anda sudah bisa melengkapi profil. Verifikasi diperlukan sebelum mengunggah CV dan mengirim lamaran. "
       : "Anda sudah bisa membuat profil perusahaan. Verifikasi diperlukan sebelum menerbitkan lowongan. ") +
     (mailUnavailable()
       ? demoMailNote

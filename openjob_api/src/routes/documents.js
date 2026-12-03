@@ -2,44 +2,59 @@ const router = require("express").Router();
 const { randomUUID } = require("crypto");
 const pool = require("../database");
 const verify = require("../middlewares/verifyToken");
-const { identity, roles } = require("../middlewares/access");
+const { identity, roles, verified } = require("../middlewares/access");
+const { createLimiter } = require("../rateLimiter");
 const upload = require("../middlewares/uploadDocument");
 const store = require("../documentStore");
 const fail = (res, code, message) =>
   res.status(code).json({ status: "failed", message });
 router.use(verify, identity);
-// Batas CV per akun dan unggahan per jam, supaya satu akun tidak bisa memenuhi
-// disk server atau menyibukkan pemeriksa PDF. Dicek sebelum file diterima.
+// Batas CV per akun, unggahan per jam, dan total penyimpanan CV seluruh situs,
+// supaya akun mana pun tidak bisa memenuhi disk server atau menyibukkan pemeriksa PDF.
+// Batas dicek sebelum file diterima (supaya cepat menolak) dan dicek ulang di dalam
+// transaksi penyimpanan (supaya unggahan serentak tidak bisa lolos bersamaan).
 const MAX_DOCUMENTS = 10,
-  UPLOADS_PER_HOUR = 20;
-const uploads = new Map();
+  UPLOADS_PER_HOUR = 20,
+  HOUR = 3600000;
+const totalLimit = () =>
+  Number(process.env.OPENJOB_DOCUMENT_TOTAL_LIMIT_BYTES) || 5 * 1024 ** 3;
+const uploads = createLimiter();
+const tooMany = (res) =>
+  fail(
+    res,
+    409,
+    "Anda sudah menyimpan " +
+      MAX_DOCUMENTS +
+      " CV. Hapus CV lama yang tidak dipakai sebelum mengunggah yang baru.",
+  );
+const storageFull = (res) =>
+  fail(
+    res,
+    507,
+    "Penyimpanan CV situs sedang penuh. Coba lagi nanti atau hubungi pengelola.",
+  );
 async function uploadAllowed(req, res, next) {
   try {
-    const now = Date.now();
-    for (const [k, v] of uploads) if (v.until <= now) uploads.delete(k);
-    const entry = uploads.get(req.userId) || { count: 0, until: now + 3600000 };
-    if (entry.count >= UPLOADS_PER_HOUR) {
-      res.set("Retry-After", String(Math.ceil((entry.until - now) / 1000)));
+    const key = "user:" + req.userId;
+    if (uploads.count(key) >= UPLOADS_PER_HOUR) {
+      res.set("Retry-After", String(uploads.retryAfter(key)));
       return fail(
         res,
         429,
         "Terlalu banyak unggahan CV dalam satu jam. Coba lagi nanti.",
       );
     }
+    // Dipesan sebelum menunggu database, supaya unggahan serentak ikut terhitung.
+    const slot = uploads.reserve(key, HOUR);
     const { rows } = await pool.query(
-      "SELECT COUNT(*)::int AS n FROM documents WHERE user_id=$1",
+      `SELECT (SELECT COUNT(*) FROM documents WHERE user_id=$1)::int AS mine,
+              (SELECT COALESCE(SUM(size),0) FROM documents)::bigint AS total`,
       [req.userId],
     );
-    if (rows[0].n >= MAX_DOCUMENTS)
-      return fail(
-        res,
-        409,
-        "Anda sudah menyimpan " +
-          MAX_DOCUMENTS +
-          " CV. Hapus CV lama yang tidak dipakai sebelum mengunggah yang baru.",
-      );
-    entry.count++;
-    uploads.set(req.userId, entry);
+    // Ditolak sebelum file dibaca: tidak memakai jatah unggahan per jam.
+    if (rows[0].mine >= MAX_DOCUMENTS) return (slot.release(), tooMany(res));
+    if (Number(rows[0].total) >= totalLimit())
+      return (slot.release(), storageFull(res));
     next();
   } catch (e) {
     next(e);
@@ -48,6 +63,7 @@ async function uploadAllowed(req, res, next) {
 router.post(
   "/",
   roles("user"),
+  verified,
   uploadAllowed,
   upload,
   async (req, res, next) => {
@@ -67,6 +83,27 @@ router.post(
       }
       db = await pool.connect();
       await db.query("BEGIN");
+      // Satu penyimpanan CV dalam satu waktu: hitungan di bawah selalu melihat
+      // CV yang disimpan unggahan lain, jadi batasnya tidak bisa dilewati serentak.
+      await db.query(
+        "SELECT pg_advisory_xact_lock(hashtext('openjob.documents'))",
+      );
+      const { rows: used } = await db.query(
+        `SELECT (SELECT COUNT(*) FROM documents WHERE user_id=$1)::int AS mine,
+                (SELECT COALESCE(SUM(size),0) FROM documents)::bigint AS total`,
+        [req.userId],
+      );
+      const over =
+        used[0].mine >= MAX_DOCUMENTS
+          ? tooMany
+          : Number(used[0].total) + file.size > totalLimit()
+            ? storageFull
+            : null;
+      if (over) {
+        await db.query("ROLLBACK");
+        await store.discard(file);
+        return over(res);
+      }
       await db.query(
         "INSERT INTO documents(id,user_id,filename,original_name,mime_type,size) VALUES($1,$2,$3,$4,$5,$6)",
         [

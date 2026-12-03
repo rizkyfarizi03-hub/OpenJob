@@ -83,16 +83,18 @@ test("email verification: unverified preparation, publishing gates, token lifecy
     new Blob([await pdf.save()], { type: "application/pdf" }),
     "cv.pdf",
   );
-  const uploaded = await call("/documents", form, "POST", candidate.token);
-  assert.equal(uploaded.code, 201);
+  // Menyimpan CV butuh email terverifikasi (celah F4: disk server bisa dipenuhi akun palsu).
+  const beforeVerify = await call("/documents", form, "POST", candidate.token);
+  assert.equal(beforeVerify.code, 403);
+  assert.equal(beforeVerify.body.code, "EMAIL_VERIFICATION_REQUIRED");
   assert.equal(
     (await call("/documents", null, "GET", candidate.token)).body.data.documents
       .length,
-    1,
+    0,
   );
   const application = {
     job_id: "demo-job-1",
-    document_id: uploaded.body.data.documentId,
+    document_id: "belum-ada-cv",
   };
   const blocked = await call(
     "/applications",
@@ -221,6 +223,9 @@ test("email verification: unverified preparation, publishing gates, token lifecy
     (await call("/profile", null, "GET", candidate.token)).body.data
       .email_verified_at,
   );
+  const uploaded = await call("/documents", form, "POST", candidate.token);
+  assert.equal(uploaded.code, 201);
+  application.document_id = uploaded.body.data.documentId;
   assert.equal(
     (await call("/applications", application, "POST", candidate.token)).code,
     201,
