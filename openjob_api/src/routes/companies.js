@@ -9,6 +9,7 @@ const scope = require("../cacheScope");
 const multer = require("multer");
 const verification = require("../verificationRequests");
 const perusahaan = require("../ai/periksaPerusahaan");
+const { noLinks } = require("../noLinks");
 const LOGO_BYTES = 512 * 1024;
 const logoUpload = multer({
   storage: multer.memoryStorage(),
@@ -30,7 +31,7 @@ function imageType(bytes) {
 }
 const employer = [verify, identity, roles("employer", "admin")];
 const schema = Joi.object({
-  name: Joi.string().trim().max(255).required(),
+  name: noLinks("Nama perusahaan").required(),
   location: Joi.string().trim().max(255).required(),
   description: Joi.string().max(10000).allow(""),
   website: Joi.string()

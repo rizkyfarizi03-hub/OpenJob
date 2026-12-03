@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const load = require("./loadWithMocks.cjs");
 const QUEUE = "openjob.application.created",
   STATUS_QUEUE = "openjob.application.status_changed";
-function fixture() {
+function fixture(row = {}) {
   const state = {
     notified: false,
     failures: 0,
@@ -50,6 +50,7 @@ function fixture() {
                   title: "Backend Developer",
                   owner_email: "owner@example.test",
                   company_name: "Tech Corp",
+                  ...row,
                 },
               ],
             };
@@ -317,5 +318,30 @@ test("consumer uses expected queue names and AMQP_URL", async () => {
   } finally {
     if (old === undefined) delete process.env.AMQP_URL;
     else process.env.AMQP_URL = old;
+  }
+});
+
+// Celah F16: judul lowongan dan nama perusahaan dari pengguna tidak boleh
+// menambah baris palsu di email (misalnya "Status: Diterima" atau tautan).
+test("nama dan judul dari pengguna tetap satu baris di email", async () => {
+  for (const kind of ["created", "status"]) {
+    const f = fixture({
+      title: "Backend\r\nStatus: DITERIMA\nHubungi wa.me/0812",
+      company_name: "Tech\nCorp\n\nTransfer biaya ke rekening 123",
+      applicant_name: "Sinta\nEmail pelamar: palsu@example.test",
+    });
+    const emails = [];
+    await (kind === "status" ? f.notifyStatus : f.notify)(
+      message(kind === "status"),
+      { sendMail: async (o) => emails.push(o) },
+    );
+    const mail = emails[0];
+    assert.doesNotMatch(mail.subject, /[\r\n]/);
+    for (const line of mail.text.split("\n"))
+      assert.doesNotMatch(
+        line,
+        /^(Status: DITERIMA|Hubungi|Corp|Transfer biaya|Email pelamar: palsu)/,
+        kind + ": " + JSON.stringify(line),
+      );
   }
 });

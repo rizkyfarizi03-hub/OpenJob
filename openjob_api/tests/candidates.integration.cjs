@@ -375,9 +375,16 @@ test("cari kandidat: akses, privasi, filter, dan pencocokan lowongan", async (t)
       "INSERT INTO candidate_invitations(id,company_id,job_id,user_id) VALUES($1,$2,'job-perlu',$1)",
       ["isi-" + i, idResmi],
     );
+    await sql(
+      "INSERT INTO company_invitation_log(id,company_id) VALUES(gen_random_uuid(),$1)",
+      [idResmi],
+    );
   }
   const batas = await undang(cidBudi, { job_id: jobBaru });
   assert.equal(batas.code, 429);
+  // Celah F13: menghapus lowongan (undangannya ikut terhapus) tidak mengembalikan jatah.
+  await sql("DELETE FROM jobs WHERE id='job-perlu'");
+  assert.equal((await undang(cidBudi, { job_id: jobBaru })).code, 429);
 
   // --- Shortlist ---
   const simpan = (candidate, note, token = resmi.token) =>

@@ -6,6 +6,7 @@ const verify = require("../middlewares/verifyToken");
 const { identity, roles, verified } = require("../middlewares/access");
 const scope = require("../cacheScope");
 const jobRisk = require("../ai/periksaLowongan");
+const { noLinks } = require("../noLinks");
 const { readProfile } = require("../applicantProfile");
 const { scoreJob } = require("../recommend");
 const { higher } = require("../ai/tingkat");
@@ -25,7 +26,7 @@ const schema = Joi.object({
   // Opsional: lowongan otomatis memakai perusahaan milik akun perekrut.
   company_id: Joi.string(),
   category_id: Joi.string().required(),
-  title: Joi.string().trim().max(255).required(),
+  title: noLinks("Judul lowongan").required(),
   description: Joi.string().max(20000).required(),
   job_type: Joi.string()
     .valid("full-time", "part-time", "contract", "internship", "freelance")

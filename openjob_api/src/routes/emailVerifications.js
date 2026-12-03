@@ -56,6 +56,14 @@ router.post("/", verify, async (req, res, next) => {
       "SELECT id FROM email_verification_requests WHERE user_id=$1 AND company_id IS NULL AND email=$2 AND created_at>NOW()-INTERVAL '1 minute' LIMIT 1",
       [user.id, user.email],
     );
+    if (!recent.rowCount && (await requests.dailyLimitReached(db, user.id))) {
+      await db.query("ROLLBACK");
+      return fail(
+        res,
+        429,
+        "Batas pengiriman email verifikasi hari ini sudah tercapai. Coba lagi besok.",
+      );
+    }
     if (!recent.rowCount) await requests.enqueue(db, user);
     await db.query("COMMIT");
     res.status(202).json({
@@ -160,6 +168,24 @@ router.post("/confirm", async (req, res, next) => {
         res,
         400,
         "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru.",
+      );
+    }
+    // Email yang terdaftar di ADMIN_EMAILS menjadi admin begitu terverifikasi. Supaya
+    // orang yang lebih dulu mendaftar dengan email admin milik orang lain tidak ikut
+    // menjadi admin saat pemilik email mengeklik tautannya, verifikasi email admin
+    // hanya berlaku bila dibuka oleh akun itu sendiri yang sedang masuk.
+    const adminEmail = require("../admins")
+      .list()
+      .includes(String(user.rows[0].email).toLowerCase());
+    if (
+      adminEmail &&
+      (await verify.sessionUser(req, db)) !== lookup.rows[0].user_id
+    ) {
+      await db.query("ROLLBACK");
+      return fail(
+        res,
+        403,
+        "Email ini terdaftar sebagai admin. Masuk dulu ke akun yang memakai email ini, lalu buka tautan verifikasi lagi. Jika Anda tidak pernah mendaftar dengan email ini, abaikan tautannya.",
       );
     }
     await db.query("UPDATE users SET email_verified_at=NOW() WHERE id=$1", [

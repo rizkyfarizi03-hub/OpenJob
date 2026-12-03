@@ -18,6 +18,20 @@ const statuses = {
   rejected: "Belum Sesuai",
   withdrawn: "Ditarik",
 };
+// Nama dan judul dari pengguna dijadikan satu baris pendek sebelum masuk email,
+// supaya tidak bisa menambah baris palsu (misalnya "Status: Diterima") atau header.
+const SINGLE = ["title", "company_name", "applicant_name"];
+function singleLine(row) {
+  if (!row) return row;
+  const out = { ...row };
+  for (const key of SINGLE)
+    if (out[key] != null)
+      out[key] = String(out[key])
+        .replace(/[\s\u2028\u2029]+/g, " ")
+        .trim()
+        .slice(0, 150);
+  return out;
+}
 function invalid() {
   return Object.assign(Error("Payload notifikasi tidak valid"), {
     permanent: true,
@@ -168,7 +182,7 @@ async function deliver(message, mailer, kind) {
  JOIN companies c ON c.id=j.company_id LEFT JOIN users owner ON owner.id=j.owner_id WHERE a.id=$1`,
                 [p.application_id],
               );
-    const a = result.rows[0];
+    const a = singleLine(result.rows[0]);
     // Undangan yang sudah dijawab (ditolak atau dilamar) tidak perlu diberitahukan.
     if (
       (kind === "verify" && a?.email_verified_at) ||
@@ -292,14 +306,15 @@ async function deliver(message, mailer, kind) {
 }
 // Email undangan: tautan hanya ke halaman Undangan di OpenJob, dan pesan
 // perekrut (sudah diperiksa bebas tautan/nomor kontak) dikirim sebagai teks biasa.
-function invitationMail(id, a) {
+function invitationMail(id, row) {
+  const a = singleLine(row);
   const base = process.env.WEB_BASE_URL;
   if (!base)
     throw Object.assign(Error("WEB_BASE_URL wajib diisi"), {
       code: "WEB_BASE_URL_MISSING",
     });
   const page = new URL("/#/account/invitations", base).href;
-  const title = String(a.title).replace(/[\r\n]+/g, " ");
+  const title = a.title;
   return {
     to: a.applicant_email,
     messageId: "<candidate-invitation-" + id + "@openjob.local>",

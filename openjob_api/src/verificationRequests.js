@@ -9,6 +9,17 @@ function configured() {
     return false;
   }
 }
+// Email verifikasi akun paling banyak 10 per akun per 24 jam (daftar, kirim ulang,
+// dan ganti email digabung), supaya fitur ganti email tidak bisa dipakai untuk
+// mengirim email OpenJob ke alamat orang lain berulang-ulang.
+const ACCOUNT_MAIL_PER_DAY = 10;
+async function dailyLimitReached(db, userId) {
+  const { rows } = await db.query(
+    "SELECT COUNT(*)::int AS n FROM email_verification_requests WHERE user_id=$1 AND company_id IS NULL AND created_at > NOW() - INTERVAL '1 day'",
+    [userId],
+  );
+  return rows[0].n >= ACCOUNT_MAIL_PER_DAY;
+}
 async function enqueue(db, user) {
   const id = randomUUID(),
     token = tokens.tokenFor(id, "email-verification");
@@ -38,4 +49,10 @@ async function enqueueCompany(db, company, userId) {
     [id, userId, company.id, company.email, tokens.hash(token)],
   );
 }
-module.exports = { configured, enqueue, enqueueCompany, isFreeMail };
+module.exports = {
+  dailyLimitReached,
+  configured,
+  enqueue,
+  enqueueCompany,
+  isFreeMail,
+};

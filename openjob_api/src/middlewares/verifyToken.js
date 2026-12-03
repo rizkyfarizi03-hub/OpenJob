@@ -33,3 +33,23 @@ module.exports = async (req, res, next) => {
     return next(error);
   }
 };
+
+// Id akun yang sedang masuk pada permintaan ini, atau null. Untuk rute yang tidak
+// wajib masuk tetapi perlu tahu siapa pemanggilnya. db: koneksi yang sedang dipakai.
+module.exports.sessionUser = async (req, db = pool) => {
+  try {
+    const header = req.headers.authorization || "";
+    if (!header.startsWith("Bearer ")) return null;
+    const payload = jwt.verify(header.slice(7), process.env.ACCESS_TOKEN_KEY, {
+      algorithms: ["HS256"],
+    });
+    if (!payload.id || !payload.sid) return null;
+    const { rowCount } = await db.query(
+      "SELECT id FROM auth_sessions WHERE id=$1 AND user_id=$2 AND expires_at>NOW()",
+      [payload.sid, payload.id],
+    );
+    return rowCount ? payload.id : null;
+  } catch {
+    return null;
+  }
+};

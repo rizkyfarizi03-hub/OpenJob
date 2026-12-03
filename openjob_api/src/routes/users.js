@@ -113,6 +113,17 @@ router.put("/:id", verify, async (req, res, next) => {
         "Masukkan password saat ini dengan benar untuk mengganti email atau password",
       );
     }
+    const requests = require("../verificationRequests");
+    const changingEmail =
+      value.email !== undefined && value.email !== user.email;
+    if (changingEmail && (await requests.dailyLimitReached(client, user.id))) {
+      await client.query("ROLLBACK");
+      return fail(
+        res,
+        429,
+        "Terlalu sering mengganti email hari ini. Coba lagi besok.",
+      );
+    }
     const hashed = value.password
       ? await bcrypt.hash(value.password, 10)
       : null;
@@ -120,7 +131,7 @@ router.put("/:id", verify, async (req, res, next) => {
       "UPDATE users SET name=COALESCE($1,name),email=COALESCE($2,email),password_hash=COALESCE($3,password_hash) WHERE id=$4",
       [value.name ?? null, value.email ?? null, hashed, req.userId],
     );
-    if (value.email !== undefined && value.email !== user.email) {
+    if (changingEmail) {
       await client.query(
         "UPDATE users SET email_verified_at=NULL WHERE id=$1",
         [req.userId],
@@ -129,7 +140,6 @@ router.put("/:id", verify, async (req, res, next) => {
         "UPDATE email_verification_requests SET invalidated_at=NOW() WHERE user_id=$1 AND company_id IS NULL AND used_at IS NULL AND invalidated_at IS NULL",
         [req.userId],
       );
-      const requests = require("../verificationRequests");
       if (requests.configured() && process.env.OPENJOB_DEMO !== "1")
         await requests.enqueue(client, { id: req.userId, email: value.email });
     }

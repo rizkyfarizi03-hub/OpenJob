@@ -231,24 +231,31 @@ router.post(
       );
       if (applied.rowCount)
         return fail(res, 409, "Kandidat ini sudah melamar lowongan tersebut.");
-      const today = await pool.query(
-        "SELECT COUNT(*)::int AS n FROM candidate_invitations WHERE company_id=$1 AND created_at > NOW() - INTERVAL '1 day'",
-        [req.company.id],
-      );
-      if (today.rows[0].n >= INVITES_PER_DAY)
-        return fail(
-          res,
-          429,
-          "Batas " +
-            INVITES_PER_DAY +
-            " undangan per hari sudah tercapai. Coba lagi besok.",
-        );
       // Undangan dan email notifikasinya dicatat bersama: email tidak pernah
       // terkirim untuk undangan yang gagal disimpan, dan sebaliknya.
       const db = await pool.connect();
       let rows;
       try {
         await db.query("BEGIN");
+        // Batas harian dihitung dari catatan undangan (tidak ikut terhapus bersama
+        // lowongan), dengan perusahaan dikunci supaya undangan serentak ikut terhitung.
+        await db.query("SELECT id FROM companies WHERE id=$1 FOR UPDATE", [
+          req.company.id,
+        ]);
+        const today = await db.query(
+          "SELECT COUNT(*)::int AS n FROM company_invitation_log WHERE company_id=$1 AND created_at > NOW() - INTERVAL '1 day'",
+          [req.company.id],
+        );
+        if (today.rows[0].n >= INVITES_PER_DAY) {
+          await db.query("ROLLBACK");
+          return fail(
+            res,
+            429,
+            "Batas " +
+              INVITES_PER_DAY +
+              " undangan per hari sudah tercapai. Coba lagi besok.",
+          );
+        }
         ({ rows } = await db.query(
           `INSERT INTO candidate_invitations(id,company_id,job_id,user_id,invited_by,message)
            VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (job_id,user_id) DO NOTHING RETURNING id`,
@@ -261,11 +268,16 @@ router.post(
             value.message,
           ],
         ));
-        if (rows.length)
+        if (rows.length) {
           await db.query(
             "INSERT INTO invitation_outbox(id,invitation_id) VALUES($1,$2)",
             [randomUUID(), rows[0].id],
           );
+          await db.query(
+            "INSERT INTO company_invitation_log(id,company_id) VALUES($1,$2)",
+            [randomUUID(), req.company.id],
+          );
+        }
         await db.query("COMMIT");
       } catch (e) {
         await db.query("ROLLBACK").catch(() => {});
