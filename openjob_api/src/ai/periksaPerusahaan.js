@@ -97,11 +97,14 @@ async function assess(company) {
       "pemeriksaan-perusahaan",
       "perusahaan",
       ringkasan(company),
+      { subject: company.id && "company:" + company.id },
     );
   } catch (e) {
-    console.error("Pemeriksaan AI perusahaan dilewati:", e.message);
+    if (e.code === "AI_THROTTLED") retryLater(company.id, e.retryAfter);
+    else console.error("Pemeriksaan AI perusahaan dilewati:", e.message);
   }
-  if (!ai) return { ...base, source: "aturan" };
+  // Tanpa hasil Gemini baru, label Gemini terakhir tetap jadi batas bawah.
+  if (!ai) return require("./periksaLowongan").keepPrevious(base, company);
   const reasons = [...base.reasons];
   for (const reason of ai.reasons)
     if (!reasons.includes(reason)) reasons.push(reason);
@@ -112,12 +115,27 @@ async function assess(company) {
   };
 }
 
+// Penilaian Gemini yang tertahan batas diulang sekali setelah jatahnya pulih.
+const retries = new Map();
+function retryLater(companyId, seconds) {
+  if (retries.has(companyId)) return;
+  const timer = setTimeout(() => {
+    retries.delete(companyId);
+    schedule(companyId);
+  }, seconds * 1000);
+  timer.unref?.();
+  retries.set(companyId, timer);
+}
+
 async function check(companyId) {
   const { rows } = await pool().query(
-    `SELECT c.id, c.owner_id, c.risk_level AS previous_level, c.name, c.location, c.description, c.website, c.email,
+    `SELECT c.id, c.owner_id, c.risk_level AS previous_level, c.risk_reasons AS previous_reasons,
+       c.risk_source AS previous_source, c.name, c.location, c.description, c.website, c.email,
        c.email_verified_at, c.logo_updated_at IS NOT NULL AS has_logo,
        (SELECT COUNT(*)::int FROM jobs j WHERE j.company_id=c.id AND j.risk_level='tinggi') AS flagged_jobs,
-       (SELECT COUNT(*)::int FROM job_reports r JOIN jobs j ON j.id=r.job_id WHERE j.company_id=c.id) AS report_count
+       -- Dihitung per pelapor, supaya satu akun yang melaporkan banyak lowongan tetap dihitung satu.
+       (SELECT COUNT(DISTINCT r.user_id)::int FROM job_reports r JOIN jobs j ON j.id=r.job_id
+         WHERE j.company_id=c.id AND r.dismissed_at IS NULL) AS report_count
      FROM companies c WHERE c.id=$1`,
     [companyId],
   );

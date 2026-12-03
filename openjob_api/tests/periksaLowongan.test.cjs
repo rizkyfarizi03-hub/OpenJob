@@ -146,16 +146,20 @@ test("Gemini: hasil digabung, tidak bisa menurunkan aturan, gagal tetap aman", a
       options,
     );
   };
-  r = await assess(job);
+  // Judul berbeda di tiap skenario: isi yang sama memakai hasil Gemini sebelumnya.
+  r = await assess({ ...job, title: "Staf Admin Cadangan" });
   assert.equal(r.level, "sedang");
   assert.equal(tried.length, 2);
   assert.notEqual(tried[0], tried[1]);
 
   // Gemini error atau jawaban di luar format: hanya aturan yang dipakai.
   global.fetch = reply({}, false);
-  assert.equal((await assess(job)).source, "aturan");
+  assert.equal(
+    (await assess({ ...job, title: "Staf Admin Galat" })).source,
+    "aturan",
+  );
   global.fetch = reply({ risiko: "aman sekali", alasan: "x" });
-  assert.deepEqual(await assess(job), {
+  assert.deepEqual(await assess({ ...job, title: "Staf Admin Format" }), {
     level: "rendah",
     reasons: [],
     source: "aturan",

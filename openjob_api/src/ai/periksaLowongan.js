@@ -158,6 +158,32 @@ function fieldRules(job) {
   return { level, reasons };
 }
 
+// Hasil aturan, dengan label Gemini terakhir sebagai batas bawah bila ada.
+function keepPrevious(base, row) {
+  if (row.previous_source !== "ai" || row.previous_level === "rendah")
+    return { ...base, source: "aturan" };
+  const reasons = [...base.reasons];
+  for (const reason of row.previous_reasons || [])
+    if (!reasons.includes(reason)) reasons.push(reason);
+  return {
+    level: higher(base.level, row.previous_level),
+    reasons: reasons.slice(0, 5),
+    source: "ai",
+  };
+}
+
+// Penilaian Gemini yang tertahan batas diulang sekali setelah jatahnya pulih.
+const retries = new Map();
+function retryLater(jobId, seconds) {
+  if (retries.has(jobId)) return;
+  const timer = setTimeout(() => {
+    retries.delete(jobId);
+    schedule(jobId);
+  }, seconds * 1000);
+  timer.unref?.();
+  retries.set(jobId, timer);
+}
+
 function ringkasan(job) {
   return [
     "Judul: " + job.title,
@@ -170,7 +196,10 @@ function ringkasan(job) {
 }
 
 // Menilai satu lowongan. Gagal memanggil Gemini tidak membatalkan hasil aturan.
-async function assess(job) {
+// useAi=false hanya memakai aturan (cepat, dipakai langsung saat lowongan disimpan).
+// Bila Gemini tidak dipakai, label Gemini sebelumnya (previous_*) tetap jadi batas
+// bawah, supaya label Bahaya tidak bisa dihapus dengan menghabiskan jatah Gemini.
+async function assess(job, { useAi = true } = {}) {
   const text = rules(job.title + "\n" + job.description);
   const fields = fieldRules(job);
   const base = {
@@ -178,12 +207,21 @@ async function assess(job) {
     reasons: [...text.reasons, ...fields.reasons],
   };
   let ai = null;
-  try {
-    ai = await gemini.nilai("pemeriksaan-lowongan", "lowongan", ringkasan(job));
-  } catch (e) {
-    console.error("Pemeriksaan AI dilewati:", e.message);
-  }
-  if (!ai) return { ...base, source: "aturan" };
+  if (useAi)
+    try {
+      ai = await gemini.nilai(
+        "pemeriksaan-lowongan",
+        "lowongan",
+        ringkasan(job),
+        {
+          subject: job.id && "job:" + job.id,
+        },
+      );
+    } catch (e) {
+      if (e.code === "AI_THROTTLED") retryLater(job.id, e.retryAfter);
+      else console.error("Pemeriksaan AI dilewati:", e.message);
+    }
+  if (!ai) return keepPrevious(base, job);
   const reasons = [...base.reasons];
   for (const reason of ai.reasons)
     if (!reasons.includes(reason)) reasons.push(reason);
@@ -194,20 +232,21 @@ async function assess(job) {
   };
 }
 
-async function check(jobId) {
+async function check(jobId, { useAi = true } = {}) {
   const { rows } = await pool().query(
     `SELECT j.id, j.owner_id, j.title, j.description, j.location_type,
-       j.experience_level, j.salary_max,
+       j.experience_level, j.salary_max, j.risk_level AS previous_level,
+       j.risk_reasons AS previous_reasons, j.risk_source AS previous_source,
        c.name AS company_name, c.description AS company_description,
        c.logo_updated_at IS NOT NULL AS has_logo, c.id AS company_id,
        c.risk_level AS company_risk_level,
-       (SELECT COUNT(*)::int FROM job_reports r WHERE r.job_id=j.id) AS report_count
+       (SELECT COUNT(*)::int FROM job_reports r WHERE r.job_id=j.id AND r.dismissed_at IS NULL) AS report_count
      FROM jobs j JOIN companies c ON c.id=j.company_id WHERE j.id=$1`,
     [jobId],
   );
   if (!rows.length) return null;
   const job = rows[0];
-  const result = await assess(job);
+  const result = await assess(job, { useAi });
   // Hanya disimpan bila isi lowongan belum diubah lagi selama pemeriksaan berjalan.
   await pool().query(
     `UPDATE jobs SET risk_level=$1, risk_reasons=$2, risk_source=$3, risk_checked_at=NOW()
@@ -222,8 +261,9 @@ async function check(jobId) {
     ],
   );
   await scope().jobChanged(job.id, job.owner_id);
-  // Hasil lowongan ikut menentukan penilaian perusahaannya.
-  await require("./periksaPerusahaan").schedule(job.company_id);
+  // Hasil lowongan ikut menentukan penilaian perusahaannya (pada pemeriksaan
+  // lengkap saja, supaya menyimpan lowongan tidak menunggu penilaian perusahaan).
+  if (useAi) await require("./periksaPerusahaan").schedule(job.company_id);
   return result;
 }
 
@@ -234,4 +274,12 @@ function schedule(jobId) {
   );
 }
 
-module.exports = { rules, fieldRules, assess, check, schedule, RULES };
+module.exports = {
+  rules,
+  fieldRules,
+  assess,
+  keepPrevious,
+  check,
+  schedule,
+  RULES,
+};

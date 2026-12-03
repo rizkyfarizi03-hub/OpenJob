@@ -754,6 +754,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   ok("admin moderation");
 
+  // 12b. laporan yang tidak berdasar bisa ditolak dan hilang dari antrean
+  $('[data-action=dismiss-reports][data-id="demo-job-4"]').click();
+  await until(() => $("#confirm-action"), "dismiss dialog");
+  $("#confirm-action").click();
+  await until(
+    () =>
+      !$('[data-action=dismiss-reports][data-id="demo-job-4"]') &&
+      !$(".loading"),
+    "reports dismissed",
+  );
+  assert.equal(
+    (
+      await sb.pool.query(
+        "SELECT COUNT(*)::int AS n FROM job_reports WHERE job_id='demo-job-4' AND dismissed_at IS NULL",
+      )
+    ).rows[0].n,
+    0,
+  );
+  ok("admin dismiss reports");
+
   // 13. antrean "Ditandai otomatis": Bahaya di atas, "Sudah ditinjau" mengeluarkan dari antrean
   await go("#/admin/flagged");
   await until(() => $(".flag-reasons"), "flagged queue");

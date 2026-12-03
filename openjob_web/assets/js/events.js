@@ -496,6 +496,15 @@ document.addEventListener("click", async (event) => {
           toast("Ditandai sudah ditinjau");
         },
       );
+    else if (action === "dismiss-reports")
+      await confirmAction(
+        "Tolak semua laporan lowongan ini?",
+        "Laporannya tidak lagi dihitung, lalu lowongan dan perusahaannya dinilai ulang. Pelapor yang sama tidak bisa melaporkannya lagi.",
+        async () => {
+          await send("/jobs/" + id + "/reports/dismiss", "POST");
+          toast("Laporan ditolak");
+        },
+      );
     else if (action === "restore-job")
       await confirmAction(
         "Pulihkan lowongan?",

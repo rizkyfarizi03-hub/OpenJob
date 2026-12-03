@@ -163,12 +163,38 @@ router.get(
         `SELECT r.id, r.reason, r.note, r.created_at, r.job_id, j.title AS job_title,
            j.status AS job_status, j.risk_level, j.moderated_at, c.id AS company_id, c.name AS company_name,
            u.name AS reporter_name,
-           (SELECT COUNT(*)::int FROM job_reports x WHERE x.job_id=r.job_id) AS job_report_count
+           (SELECT COUNT(*)::int FROM job_reports x WHERE x.job_id=r.job_id AND x.dismissed_at IS NULL) AS job_report_count
          FROM job_reports r JOIN jobs j ON j.id=r.job_id JOIN companies c ON c.id=j.company_id
-         JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 200`,
+         JOIN users u ON u.id=r.user_id WHERE r.dismissed_at IS NULL
+         ORDER BY r.created_at DESC LIMIT 200`,
       );
       res.set("Cache-Control", "no-store");
       res.json({ status: "success", data: { reports: rows } });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+// Admin menolak semua laporan aktif satu lowongan (misalnya laporan asal-asalan
+// untuk menjatuhkan pesaing). Lowongan dan perusahaannya lalu dinilai ulang.
+router.post(
+  "/:id/reports/dismiss",
+  verify,
+  identity,
+  roles("admin"),
+  async (req, res, next) => {
+    try {
+      const { rowCount } = await pool.query(
+        `UPDATE job_reports SET dismissed_at=NOW(), dismissed_by=$2
+         WHERE job_id=$1 AND dismissed_at IS NULL`,
+        [req.params.id, req.userId],
+      );
+      if (rowCount) jobRisk.schedule(req.params.id);
+      res.json({
+        status: "success",
+        message: rowCount ? "Laporan ditolak" : "Tidak ada laporan aktif",
+        data: { dismissed: rowCount },
+      });
     } catch (e) {
       next(e);
     }
@@ -188,7 +214,7 @@ router.get(
       const { rows } = await pool.query(
         `SELECT j.id, j.title, j.risk_level, j.risk_reasons, j.risk_source, j.risk_checked_at,
            j.created_at, c.id AS company_id, c.name AS company_name,
-           (SELECT COUNT(*)::int FROM job_reports r WHERE r.job_id=j.id) AS report_count,
+           (SELECT COUNT(*)::int FROM job_reports r WHERE r.job_id=j.id AND r.dismissed_at IS NULL) AS report_count,
            (SELECT COUNT(*)::int FROM applications a
              WHERE a.job_id=j.id AND a.status<>'withdrawn') AS applicant_count
          FROM jobs j JOIN companies c ON c.id=j.company_id
@@ -447,13 +473,18 @@ async function save(req, res, next) {
       db.release();
       db = undefined;
       await scope.jobChanged(req.params.id, req.userId);
-      // Isi berubah, jadi lowongan diperiksa ulang di belakang layar.
+      // Isi berubah: label aturan diperbarui sebelum respons dikirim, supaya label
+      // selalu mengikuti isi terbaru. Gemini menilai di belakang layar, dan hanya
+      // bila judul atau deskripsi berubah (gaji dan pengalaman cukup dengan aturan).
       if (
         ["title", "description", "experience_level", "salary_max"].some(
           (k) => k in value,
         )
-      )
-        jobRisk.schedule(req.params.id);
+      ) {
+        await jobRisk.check(req.params.id, { useAi: false });
+        if ("title" in value || "description" in value)
+          jobRisk.schedule(req.params.id);
+      }
       res.json({ status: "success", message: "Lowongan diperbarui" });
     } else {
       const id = randomUUID(),
@@ -468,6 +499,9 @@ async function save(req, res, next) {
         Object.values(data),
       );
       await db.query("COMMIT");
+      db.release();
+      db = undefined;
+      await jobRisk.check(id, { useAi: false });
       jobRisk.schedule(id);
       res.status(201).json({ status: "success", data: { id } });
     }

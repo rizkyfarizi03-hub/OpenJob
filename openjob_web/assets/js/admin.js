@@ -43,7 +43,7 @@ async function adminReports() {
   return workspace(
     heading(
       "Laporan lowongan",
-      "Lowongan yang dilaporkan pengguna. Buka lowongannya untuk menilai, lalu turunkan bila terbukti menipu. Lowongan yang diturunkan ditutup dan tidak bisa dibuka kembali oleh perekrut.",
+      "Lowongan yang dilaporkan pengguna. Buka lowongannya untuk menilai, lalu turunkan bila terbukti menipu, atau tolak laporannya bila tidak berdasar. Laporan yang ditolak tidak lagi memengaruhi label lowongan dan perusahaan.",
     ) +
       (d.reports.length
         ? '<div class="table-wrap"><table><thead><tr><th>Lowongan</th><th>Alasan</th><th>Keterangan</th><th>Pelapor</th><th>Waktu</th><th>Tindakan</th></tr></thead><tbody>' +
@@ -74,6 +74,9 @@ async function adminReports() {
                   : '<button class="btn danger small" data-action="moderate-job" data-id="' +
                     esc(r.job_id) +
                     '">Turunkan</button>') +
+                '<button class="btn secondary small" data-action="dismiss-reports" data-id="' +
+                esc(r.job_id) +
+                '">Tolak laporan</button>' +
                 "</td></tr>",
             )
             .join("") +

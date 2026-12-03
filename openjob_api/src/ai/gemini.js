@@ -5,7 +5,9 @@
 const fs = require("fs");
 const path = require("path");
 const Joi = require("joi");
+const crypto = require("crypto");
 const { LEVELS } = require("./tingkat");
+const { createLimiter } = require("../rateLimiter");
 
 const cache = new Map();
 function aturan(name) {
@@ -41,10 +43,49 @@ const models = () => [
 const RETRY = new Set([429, 500, 502, 503, 504]);
 const enabled = () => Boolean(process.env.GEMINI_API_KEY);
 
+// Kuota Gemini gratis terbatas, jadi panggilan dihemat:
+// - isi yang sama dalam 24 jam memakai hasil sebelumnya (menyimpan ulang tanpa
+//   perubahan, atau perusahaan yang dinilai ulang karena lowongannya, tidak memanggil lagi);
+// - satu lowongan/perusahaan paling banyak 3 penilaian per jam;
+// - seluruh situs paling banyak OPENJOB_AI_PER_HOUR penilaian per jam (bawaan 300).
+// Bila tertahan, dilempar galat ber-code AI_THROTTLED dengan retryAfter (detik).
+const HOUR = 3600000,
+  PER_SUBJECT = 3,
+  REMEMBER = 24 * HOUR,
+  REMEMBER_MAX = 5000;
+const remembered = new Map();
+const budget = createLimiter();
+const perHour = () => Number(process.env.OPENJOB_AI_PER_HOUR) || 300;
+function throttled(retryAfter) {
+  const e = new Error("Penilaian AI ditunda karena batas pemakaian");
+  e.code = "AI_THROTTLED";
+  e.retryAfter = Math.max(1, retryAfter);
+  return e;
+}
+
 // Mengembalikan {level, reasons}, atau null bila GEMINI_API_KEY belum diisi.
-async function nilai(namaAturan, tag, text) {
+async function nilai(namaAturan, tag, text, { subject } = {}) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
+  const id = crypto
+    .createHash("sha256")
+    .update(namaAturan + "\0" + tag + "\0" + text)
+    .digest("hex");
+  const known = remembered.get(id);
+  if (known && known.until > Date.now()) return known.result;
+  const keys = [["all", perHour()]];
+  if (subject) keys.push(["subject:" + subject, PER_SUBJECT]);
+  const full = keys.find(([k, limit]) => budget.count(k) >= limit);
+  if (full) throw throttled(budget.retryAfter(full[0]));
+  keys.forEach(([k]) => budget.reserve(k, HOUR));
+  const result = await ask(key, namaAturan, tag, text);
+  while (remembered.size >= REMEMBER_MAX)
+    remembered.delete(remembered.keys().next().value);
+  remembered.set(id, { result, until: Date.now() + REMEMBER });
+  return result;
+}
+
+async function ask(key, namaAturan, tag, text) {
   const request = JSON.stringify({
     systemInstruction: { parts: [{ text: aturan(namaAturan) }] },
     contents: [
